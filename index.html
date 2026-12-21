@@ -1,394 +1,722 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>VELVET AGENT: 00-MODE — Prototype</title>
-  <link rel="icon" type="image/png" sizes="32x32" href="./icon-32.png" />
-  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png" />
-  <link rel="manifest" href="./manifest.webmanifest" />
-  <meta name="theme-color" content="#2B2A29" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Noto+Sans+JP:wght@500;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            ivory: '#F2EBE0',
-            ivoryDark: '#E5DAC8',
-            teal: '#1F6E78',
-            tealDark: '#154C54',
-            charcoal: '#2B2A29',
-            orange: '#D95B30',
-            mustard: '#E0A526',
-            chrome: '#B8B8B2'
-          },
-          fontFamily: {
-            display: ['Montserrat', 'sans-serif'],
-            jp: ['"Noto Sans JP"', 'sans-serif'],
-            mono: ['"Share Tech Mono"', 'monospace']
-          }
-        }
-      }
-    };
-  </script>
-  <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      background-color: #1E1D1C;
-      color: #F2EBE0;
-      font-family: 'Noto Sans JP', sans-serif;
-      margin: 0;
-      min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .grain-overlay {
-      position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: 0.035;
-      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    }
-    .hard-shadow { box-shadow: 4px 4px 0 #141312; }
-    .hard-shadow-btn {
-      box-shadow: 3px 3px 0 #141312;
-      transition: transform 0.08s ease, box-shadow 0.08s ease;
-    }
-    .hard-shadow-btn:active { transform: translate(3px, 3px); box-shadow: 0 0 0 #141312; }
-    .flip-clock {
-      background: #141312;
-      border: 2px solid #B8B8B2;
-      border-radius: 6px;
-      font-family: 'Share Tech Mono', monospace;
-      position: relative;
-    }
-    .flip-clock::after {
-      content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(0,0,0,0.7);
-    }
-    .gadget-slot.active {
-      background-color: #E0A526;
-      color: #2B2A29;
-      border-color: #F2EBE0;
-      transform: translateY(-2px);
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>VELVET AGENT: 00-MODE</title>
+<meta name="theme-color" content="#2B2A29">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{ --ivory:#F2EBE0; --teal:#1F6E78; --tealD:#154C54; --char:#2B2A29; --org:#D95B30; --mus:#E0A526; }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; background:#1B1A19; color:var(--ivory); font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; overflow:hidden; }
+  #wrap{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
+  #stage{ position:relative; width:min(100vw, calc(100vh * 1.6)); aspect-ratio:1.6; max-height:100vh; background:var(--char); }
+  canvas#game{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+  .hidden{ display:none !important; }
+  #title{ position:absolute; inset:0; background:var(--char); display:flex; flex-direction:column; align-items:center; z-index:30;
+    padding-top:calc(env(safe-area-inset-top, 0px) + 20px); padding-left:20px; padding-right:20px; }
+  #title img.logo{ width:min(62%, 430px); aspect-ratio:1; object-fit:contain; }
+  #title .ver{ margin-top:2px; font-size:11px; letter-spacing:.35em; color:var(--ivory); opacity:.65; }
+  #menu{ margin-top:20px; display:flex; flex-direction:column; gap:12px; width:min(78%, 340px); }
+  .mbtn{ height:56px; border:2px solid var(--ivory); background:transparent; color:var(--ivory); font-size:17px; font-weight:700;
+    letter-spacing:.2em; border-radius:10px; cursor:pointer; box-shadow:4px 4px 0 #11100F; }
+  .mbtn:active{ transform:translate(3px,3px); box-shadow:0 0 0 #11100F; }
+  .mbtn.primary{ background:var(--teal); }
+  #title .foot{ margin-top:auto; margin-bottom:14px; font-size:10px; letter-spacing:.25em; opacity:.5; }
+  #clearedBadge{ margin-top:10px; font-size:12px; color:var(--mus); letter-spacing:.15em; min-height:16px; text-align:center; }
+  .panel{ position:absolute; inset:0; z-index:40; display:flex; align-items:center; justify-content:center; background:rgba(20,19,18,.72); }
+  .card{ width:min(92%, 560px); max-height:92%; overflow:auto; background:var(--char); border:2px solid var(--ivory); border-radius:14px; padding:20px 22px; box-shadow:6px 6px 0 #11100F; }
+  .card h2{ font-size:15px; letter-spacing:.25em; color:var(--mus); margin-bottom:4px; }
+  .card h3{ font-size:19px; letter-spacing:.08em; margin-bottom:12px; }
+  .line{ margin:9px 0; font-size:14px; line-height:1.65; }
+  .line b{ color:var(--mus); font-weight:700; }
+  .line.agent b{ color:#9fd4da; }
+  .card .row{ display:flex; gap:12px; margin-top:16px; }
+  .card .row .mbtn{ flex:1; height:50px; font-size:15px; }
+  .stat{ display:flex; justify-content:space-between; font-size:14px; padding:7px 2px; border-bottom:1px dashed rgba(242,235,224,.25); }
+  .stat span:last-child{ font-weight:700; }
+  .rankBig{ font-size:44px; font-weight:900; color:var(--mus); letter-spacing:.1em; text-align:center; margin:6px 0 2px; }
+  .stamp{ display:inline-block; border:2px solid var(--mus); color:var(--mus); border-radius:6px; padding:2px 10px; font-weight:900; letter-spacing:.2em; font-size:13px; transform:rotate(-4deg); }
+  #frameCard .scene{ position:relative; height:150px; background:#191817; border:2px solid rgba(242,235,224,.4); border-radius:10px; overflow:hidden; margin-top:10px; }
+  #finder{ position:absolute; top:8px; bottom:8px; border:2px solid var(--ivory); border-radius:6px; background:rgba(242,235,224,.08); pointer-events:none; }
+  .tag{ position:absolute; top:50%; transform:translate(-50%,-50%); padding:8px 6px; border-radius:6px; font-size:11px; font-weight:700; text-align:center; line-height:1.3; }
+  .tag.main{ background:var(--mus); color:var(--char); border:2px solid var(--char); }
+  .tag.sub{ background:var(--tealD); color:var(--ivory); border:2px solid var(--teal); }
+  .tag.in{ outline:3px solid var(--ivory); }
+  #frameCard input[type=range]{ width:100%; accent-color:var(--mus); margin-top:12px; }
+  .hint{ font-size:12px; opacity:.75; margin-top:8px; line-height:1.6; }
+  #stick{ position:absolute; left:18px; bottom:86px; width:104px; height:104px; border:2px solid rgba(242,235,224,.4); border-radius:50%; z-index:20; display:none; }
+  #stickKnob{ position:absolute; left:50%; top:50%; width:44px; height:44px; margin:-22px 0 0 -22px; background:rgba(242,235,224,.35); border:2px solid rgba(242,235,224,.6); border-radius:50%; }
+  #gadgets{ position:absolute; right:14px; bottom:86px; z-index:20; display:none; flex-direction:column; gap:8px; }
+  .gbtn{ width:104px; height:40px; border-radius:9px; border:2px solid rgba(242,235,224,.55); background:rgba(27,26,25,.78); color:var(--ivory); font-size:12px; font-weight:700; letter-spacing:.05em; }
+  .gbtn small{ display:block; font-size:9px; opacity:.7; letter-spacing:.1em; }
+  .gbtn:disabled{ opacity:.35; }
+  #btnMusic{ position:absolute; top:calc(env(safe-area-inset-top, 0px) + 10px); right:12px; z-index:50; width:44px; height:36px; border-radius:8px; border:2px solid rgba(242,235,224,.5); background:rgba(27,26,25,.7); color:var(--ivory); font-size:15px; }
+  @media (pointer:coarse){ #stick{ display:block; } #gadgets{ display:flex; } }
+</style>
 </head>
-<body class="p-2 sm:p-4">
-  <div class="grain-overlay"></div>
+<body>
+<div id="wrap"><div id="stage">
+  <canvas id="game" width="1120" height="700"></canvas>
 
-  <main class="w-full max-w-[980px] bg-charcoal border-2 border-ivory/40 rounded-2xl overflow-hidden hard-shadow">
-    <!-- Top HUD -->
-    <header class="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 bg-tealDark border-b-2 border-ivory/20">
-      <div class="flex items-center gap-3">
-        <span class="font-display font-black tracking-widest text-sm sm:text-base text-ivory">VELVET AGENT <span class="text-mustard">00-MODE</span></span>
-        <span class="hidden sm:inline-block bg-charcoal text-ivory border border-ivory/40 rounded-full px-2.5 py-0.5 text-[11px] font-bold">
-          MISSION 01: 大使館ラウンジ
-        </span>
-      </div>
-      <div class="flex items-center gap-3">
-        <div class="flex items-center gap-1.5">
-          <span class="text-[10px] font-display tracking-widest text-ivory/70">STATUS</span>
-          <span id="status-badge" class="bg-teal text-ivory border border-ivory/50 rounded-full px-2.5 py-0.5 text-[11px] font-display font-bold">HIDDEN</span>
-        </div>
-        <div class="flip-clock px-2.5 py-1 text-mustard text-sm font-bold" id="timer-display">03:42</div>
-        <button id="btn-reset" class="bg-orange text-ivory border border-ivory/60 rounded-full px-3 py-1 text-xs font-bold hard-shadow-btn">↻ リセット</button>
-      </div>
-    </header>
-
-    <!-- Game Stage (Canvas) -->
-    <div class="relative w-full bg-[#191817] flex items-center justify-center p-2 sm:p-4">
-      <canvas id="game-canvas" width="840" height="400" class="w-full max-w-[840px] h-auto rounded-lg border-2 border-ivory/30 bg-[#232220] block"></canvas>
-
-      <!-- Overlay Banner (Clear / Caught) -->
-      <div id="overlay-msg" class="hidden absolute inset-0 bg-charcoal/80 flex flex-col items-center justify-center gap-4 z-20 rounded-lg">
-        <div id="overlay-title" class="font-display font-black text-3xl sm:text-4xl tracking-widest text-mustard">MISSION COMPLETE</div>
-        <p id="overlay-sub" class="text-sm sm:text-base font-bold text-ivory">極秘マイクロフィルムを無音で回収しました。</p>
-        <button id="btn-overlay-retry" class="bg-orange text-ivory border-2 border-ivory rounded-full px-6 py-2.5 font-bold hard-shadow-btn">
-          もう一度潜入する
-        </button>
-      </div>
+  <div id="title">
+    <img class="logo" src="icon-512.png" alt="VELVET AGENT: 00-MODE">
+    <div class="ver">MISSION 01 — VERTICAL SLICE v0.1.0</div>
+    <div id="clearedBadge"></div>
+    <div id="menu">
+      <button class="mbtn primary" id="btnNew">はじめから</button>
+      <button class="mbtn hidden" id="btnContinue">つづきから</button>
     </div>
+    <div class="foot">NONO GAMES — 00-MODE</div>
+  </div>
 
-    <!-- Bottom Analog Console (Gadgets & Radar Hint) -->
-    <footer class="p-3 sm:p-4 bg-[#222120] border-t-2 border-ivory/20 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
-      <!-- 4 Mid-Century Gadgets -->
-      <div class="md:col-span-7 grid grid-cols-4 gap-2">
-        <button class="gadget-slot active bg-charcoal text-ivory border-2 border-ivory/30 rounded-xl p-2 text-center hard-shadow-btn" data-g="1">
-          <div class="text-lg">📷</div>
-          <div class="text-[10px] font-bold mt-0.5">[1] カメラ</div>
-        </button>
-        <button class="gadget-slot bg-charcoal text-ivory border-2 border-ivory/30 rounded-xl p-2 text-center hard-shadow-btn" data-g="2">
-          <div class="text-lg">🐞</div>
-          <div class="text-[10px] font-bold mt-0.5">[2] 盗聴器</div>
-        </button>
-        <button class="gadget-slot bg-charcoal text-ivory border-2 border-ivory/30 rounded-xl p-2 text-center hard-shadow-btn" data-g="3">
-          <div class="text-lg">💨</div>
-          <div class="text-[10px] font-bold mt-0.5">[3] スモーク</div>
-        </button>
-        <button class="gadget-slot bg-charcoal text-ivory border-2 border-ivory/30 rounded-xl p-2 text-center hard-shadow-btn" data-g="4">
-          <div class="text-lg">🪙</div>
-          <div class="text-[10px] font-bold mt-0.5">[4] コイン</div>
-        </button>
-      </div>
+  <div id="briefing" class="panel hidden"><div class="card">
+    <h2>MISSION 01 // 22:15</h2><h3>大使館ラウンジの夜</h3>
+    <p class="line"><b>チーフ：</b>「グラスの音に紛れろ、ヴェルヴェット。今夜のレセプションに、次の条約案を運ぶ外交官が混ざっている」</p>
+    <p class="line agent"><b>ヴェルヴェット：</b>「ブリーフケースの中身だけね。持ち出さずに、フィルムに焼き付ければいい」</p>
+    <p class="line"><b>チーフ：</b>「そうだ。最初の記録はシャッター音すら残すな。フロアのベースライン、2拍と4拍に重ねれば環境音へ溶ける」</p>
+    <p class="line agent"><b>ヴェルヴェット：</b>「了解。VUの針はアイボリーの枠内、音はジャズの裏拍に収めておく」</p>
+    <p class="hint">目標：ブリーフケース（右端）を無音撮影し、バルコニー（左上）へ脱出せよ。絨毯は静か（0.6倍）、大理石は響く（1.3倍）。走ると NOISE が上がる。コインとシャッターは、VU のマスタード帯（拍）に重ねると MASKED になる。</p>
+    <div class="row"><button class="mbtn primary" id="btnStart">潜入開始</button></div>
+  </div></div>
 
-      <!-- Controls / Objective -->
-      <div class="md:col-span-5 flex flex-col gap-1.5 bg-tealDark/60 border border-ivory/25 rounded-xl p-2.5 text-xs">
-        <div class="flex items-center justify-between">
-          <span class="font-bold text-mustard">目的：金庫（右）からマイクロフィルム回収</span>
-          <span id="coin-status" class="font-mono text-[11px] text-ivory/80">SPACE: 実行</span>
-        </div>
-        <p class="text-[11px] text-ivory/80 leading-snug">
-          移動：<strong>WASD / 矢印キー</strong>　ガジェット：<strong>1〜4</strong>　<strong>[4]コイン＋SPACE</strong>で警備員を誘導！
-        </p>
-      </div>
-    </footer>
-  </main>
+  <div id="result" class="panel hidden"><div class="card">
+    <h2 id="resTitle">MISSION RESULT</h2>
+    <div class="rankBig" id="resRank">S</div>
+    <div style="text-align:center; min-height:24px;"><span class="stamp hidden" id="resFramed">FRAMED</span></div>
+    <div class="stat"><span>クリアタイム</span><span id="resTime">0:00</span></div>
+    <div class="stat"><span>目撃</span><span id="resSeen">0</span></div>
+    <div class="stat"><span>警報</span><span id="resAlarm">0</span></div>
+    <div class="stat"><span>MASKED（共鳴成功）</span><span id="resMasked">0</span></div>
+    <p class="line" id="resLine" style="margin-top:12px;"></p>
+    <div class="row"><button class="mbtn" id="btnRetry">もう一度</button><button class="mbtn primary" id="btnToTitle">タイトルへ</button></div>
+  </div></div>
 
-  <script>
-    const canvas = document.getElementById('game-canvas');
-    const ctx = canvas.getContext('2d');
+  <div id="framePanel" class="panel hidden"><div class="card" id="frameCard">
+    <h2>LIGHTER CAMERA</h2><h3>ファインダー — 構図を決めて撮影</h3>
+    <div class="scene" id="frameScene">
+      <div class="tag sub" id="tagSub" style="left:80%;">二重帳簿の<br>控室</div>
+      <div class="tag main" id="tagMain" style="left:56%;">マイクロ<br>フィルム</div>
+      <div id="finder"></div>
+    </div>
+    <input type="range" id="framePan" min="0" max="100" value="30">
+    <p class="hint">枠を左右に動かし、主対象を必ず収めてください。副対象（控室）まで収めると FRAMED になります。シャッターの瞬間が拍（マスタード帯）と重なれば MASKED で無音になります。</p>
+    <div class="row"><button class="mbtn" id="btnFrameCancel">やめる</button><button class="mbtn primary" id="btnShutter">シャッター</button></div>
+  </div></div>
 
-    const keys = {};
-    let activeGadget = 1;
-    let smokeTimer = 0;
-    let smokePos = { x: 0, y: 0 };
-    let decoy = null; // { x, y, timer }
-    let gameOver = false;
-    let timeLeft = 222; // 03:42
-    let lastTime = performance.now();
+  <div id="stick"><div id="stickKnob"></div></div>
+  <div id="gadgets">
+    <button class="gbtn" id="gCam">カメラ<small>CAMERA</small></button>
+    <button class="gbtn" id="gCoin">コイン ×3<small>DECOY COIN</small></button>
+    <button class="gbtn" id="gSmoke">スモーク ×2<small>SMOKE</small></button>
+    <button class="gbtn" id="gBug" disabled>盗聴器<small>MISSION 02</small></button>
+  </div>
+  <button id="btnMusic">♪</button>
+</div></div>
 
-    // Player (Velvet Agent)
-    const player = { x: 80, y: 200, r: 14, speed: 155 };
-    // Safe (Objective)
-    const safe = { x: 750, y: 200, r: 22 };
-    // Walls (Mid-century lounge partitions)
-    const walls = [
-      { x: 240, y: 0, w: 22, h: 150 },
-      { x: 240, y: 250, w: 22, h: 150 },
-      { x: 470, y: 110, w: 22, h: 180 },
-      { x: 610, y: 0, w: 22, h: 120 },
-      { x: 610, y: 280, w: 22, h: 120 }
-    ];
-    // Guards with patrol paths
-    const guards = [
-      { x: 360, y: 100, dir: 1, minY: 60, maxY: 340, speed: 70, angle: Math.PI / 2, visionLen: 125 },
-      { x: 560, y: 310, dir: -1, minY: 70, maxY: 330, speed: 82, angle: -Math.PI / 2, visionLen: 125 }
-    ];
+<script>
+"use strict";
+const SAVE_KEY = "velvet_agent_00_mode_save_v1";
+const cv = document.getElementById("game"), ctx = cv.getContext("2d");
+const W = cv.width, H = cv.height;
 
-    function resetGame() {
-      player.x = 80; player.y = 200;
-      smokeTimer = 0; decoy = null; gameOver = false; timeLeft = 222;
-      guards[0].x = 360; guards[0].y = 100; guards[0].dir = 1;
-      guards[1].x = 560; guards[1].y = 310; guards[1].dir = -1;
-      document.getElementById('overlay-msg').classList.add('hidden');
-      document.getElementById('status-badge').textContent = 'HIDDEN';
-      document.getElementById('status-badge').className = 'bg-teal text-ivory border border-ivory/50 rounded-full px-2.5 py-0.5 text-[11px] font-display font-bold';
+const M1 = {
+  zones: [
+    { x:90, y:110, w:350, h:120, mult:0.6, label:"CARPET 0.6x", col:"rgba(31,110,120,0.30)" },
+    { x:460, y:40, w:180, h:260, mult:1.3, label:"MARBLE 1.3x", col:"rgba(217,91,48,0.16)" }
+  ],
+  walls: [
+    { x:190, y:0, w:18, h:125 }, { x:190, y:215, w:18, h:125 },
+    { x:440, y:80, w:18, h:180 }, { x:520, y:0, w:18, h:75 }
+  ],
+  guards: [
+    { x1:295, y1:75, x2:295, y2:265, dur:5.5 },
+    { x1:525, y1:265, x2:525, y2:95, dur:6.2 }
+  ],
+  camera: { x:440, y:80, base:180 },
+  start: [52,170], goal: [600,170],
+  exit: { x:52, y:52 },
+  par: 150
+};
+const WORLD_W = 680, WORLD_H = 340;
+const ISO_S = 0.92, CX = 520, CY = 66;
+function w2s(x, y){ return [CX + (x - y) * ISO_S, CY + (x + y) * ISO_S * 0.5]; }
+
+let AC = null, musicOn = true;
+function ensureAudio(){
+  if (AC) { if (AC.state === "suspended") AC.resume(); return; }
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ AC = null; }
+}
+function tone(freq, t0, dur, type, gain, slideTo){
+  if (!AC || !musicOn) return;
+  const o = AC.createOscillator(), g = AC.createGain();
+  o.type = type || "sine"; o.frequency.setValueAtTime(freq, AC.currentTime + t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, AC.currentTime + t0 + dur);
+  g.gain.setValueAtTime(0, AC.currentTime + t0);
+  g.gain.linearRampToValueAtTime(gain, AC.currentTime + t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, AC.currentTime + t0 + dur);
+  o.connect(g); g.connect(AC.destination); o.start(AC.currentTime + t0); o.stop(AC.currentTime + t0 + dur + 0.05);
+}
+const SE = {
+  coin(){ tone(2093, 0, .18, "sine", .12); tone(2637, .03, .22, "sine", .07); },
+  shutter(){ tone(3200, 0, .03, "square", .05); tone(1800, .04, .03, "square", .04); },
+  masked(){ tone(1318, 0, .25, "sine", .08); tone(1760, .07, .3, "sine", .06); },
+  oop(){ tone(196, 0, .22, "sawtooth", .06, 147); },
+  alarm(){ tone(880, 0, .16, "square", .07); tone(880, .2, .16, "square", .07); },
+  step(){ tone(140, 0, .05, "triangle", .02); },
+  clear(){ [523,659,784,1046].forEach((f,i)=>tone(f, i*.09, .3, "sine", .07)); }
+};
+const BEAT = 0.6, BAR = 2.4;
+function beatPhase(t){ return t % BAR; }
+function resonanceJudge(t){
+  const p = beatPhase(t);
+  for (const c of [BEAT, BEAT*3]) {
+    const d = Math.abs(p - c);
+    if (d <= 0.12) return "MASKED";
+    if (d <= 0.30) return "OOP";
+  }
+  return "NORMAL";
+}
+let lastBassBar = -1;
+function bassline(t){
+  if (!AC || !musicOn) return;
+  const bar = Math.floor(t / BAR);
+  if (bar === lastBassBar) return;
+  lastBassBar = bar;
+  const offset = Math.max(0, bar * BAR - t);
+  const notes = [110, 0, 130.8, 0, 98, 0, 116.5, 0];
+  notes.forEach((f, i)=>{ if (f) tone(f, offset + i * BEAT / 2, .3, "triangle", i % 4 === 2 ? .10 : .045); });
+}
+
+let mode = "title";
+let save = null;
+try { save = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch(e){ save = null; }
+
+const G = {};
+function resetMission(){
+  G.t = 0; G.time = 0; G.over = false;
+  G.px = M1.start[0]; G.py = M1.start[1]; G.face = 0; G.moving = false; G.running = false;
+  G.noise = 0; G.floorMult = 1;
+  G.guards = M1.guards.map(g => ({ ...g, x:g.x1, y:g.y1, dir:1, wait:0, state:"patrol", det:0, tx:0, ty:0, face:Math.PI/2, loseT:0 }));
+  G.camAngle = M1.camera.base;
+  G.camDet = 0;
+  G.coins = 3; G.smokes = 2; G.smokeFx = [];
+  G.coinFx = null;
+  G.photo = false; G.framed = false;
+  G.seen = 0; G.alarms = 0; G.masked = 0;
+  G.msg = ""; G.msgT = 0; G.speaker = "";
+  G.flash = ""; G.flashT = 0;
+  G.stepAcc = 0;
+  updateGadgetButtons();
+  say("ヴェルヴェット", "……木目調のパーティションに、やけに磨かれた大理石。歩く場所を選ばないと、靴音がチーフにまで届く", 6);
+  setTimeout(()=>{ if (mode === "play") say("チーフ", "絨毯の帯を使え。監視カメラは4秒周期で首を振る", 5); }, 6500);
+}
+function say(who, text, dur){ G.speaker = who; G.msg = text; G.msgT = dur || 4; }
+function flash(text){ G.flash = text; G.flashT = 1.4; }
+
+const keys = {};
+addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; if (["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase())) e.preventDefault(); });
+addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
+let stickVec = null, stickMag = 0;
+const stick = document.getElementById("stick"), knob = document.getElementById("stickKnob");
+let stickId = null;
+stick.addEventListener("pointerdown", e => { stickId = e.pointerId; stick.setPointerCapture(e.pointerId); moveStick(e); });
+stick.addEventListener("pointermove", e => { if (e.pointerId === stickId) moveStick(e); });
+function endStick(){ stickId = null; stickVec = null; stickMag = 0; knob.style.transform = "translate(0,0)"; }
+stick.addEventListener("pointerup", endStick); stick.addEventListener("pointercancel", endStick);
+function moveStick(e){
+  const r = stick.getBoundingClientRect(), cxr = r.left + r.width/2, cyr = r.top + r.height/2;
+  let dx = (e.clientX - cxr) / (r.width/2), dy = (e.clientY - cyr) / (r.height/2);
+  const m = Math.hypot(dx, dy); if (m > 1){ dx/=m; dy/=m; }
+  stickVec = { x:dx, y:dy }; stickMag = Math.min(1, m);
+  knob.style.transform = "translate(" + dx*28 + "px," + dy*28 + "px)";
+}
+let tapTarget = null;
+cv.addEventListener("pointerdown", e => {
+  ensureAudio();
+  if (mode !== "play") return;
+  const r = cv.getBoundingClientRect();
+  tapTarget = { sx:(e.clientX - r.left) / r.width * W, sy:(e.clientY - r.top) / r.height * H };
+});
+
+function segRect(x1,y1,x2,y2, rx,ry,rw,rh){
+  if (x1>=rx && x1<=rx+rw && y1>=ry && y1<=ry+rh) return true;
+  if (x2>=rx && x2<=rx+rw && y2>=ry && y2<=ry+rh) return true;
+  return segSeg(x1,y1,x2,y2, rx,ry, rx+rw,ry) || segSeg(x1,y1,x2,y2, rx+rw,ry, rx+rw,ry+rh) ||
+         segSeg(x1,y1,x2,y2, rx+rw,ry+rh, rx,ry+rh) || segSeg(x1,y1,x2,y2, rx,ry+rh, rx,ry);
+}
+function segSeg(x1,y1,x2,y2, x3,y3,x4,y4){
+  const d = (x2-x1)*(y4-y3) - (y2-y1)*(x4-x3); if (!d) return false;
+  const t = ((x3-x1)*(y4-y3) - (y3-y1)*(x4-x3)) / d, u = ((x3-x1)*(y2-y1) - (y3-y1)*(x2-x1)) / d;
+  return t>=0 && t<=1 && u>=0 && u<=1;
+}
+function segHitsWall(x1,y1,x2,y2){
+  for (const w of M1.walls){ if (segRect(x1,y1,x2,y2, w.x-2, w.y-2, w.w+4, w.h+4)) return true; }
+  return false;
+}
+function collide(nx, ny){
+  if (nx < 14 || nx > WORLD_W-14 || ny < 14 || ny > WORLD_H-14) return true;
+  for (const w of M1.walls){
+    if (nx > w.x-11 && nx < w.x+w.w+11 && ny > w.y-11 && ny < w.y+w.h+11) return true;
+  }
+  return false;
+}
+function floorMultAt(x, y){
+  for (const z of M1.zones){ if (x>=z.x && x<=z.x+z.w && y>=z.y && y<=z.y+z.h) return z.mult; }
+  return 1;
+}
+function inSmoke(x, y){ return G.smokeFx.some(s => Math.hypot(x-s.x, y-s.y) < s.r); }
+function angDiff(a, b){ let d = a - b; while (d > Math.PI) d -= Math.PI*2; while (d < -Math.PI) d += Math.PI*2; return d; }
+
+function noiseEvent(amount, x, y, kind){
+  const judge = resonanceJudge(G.time);
+  let eff = amount, masked = false;
+  if (kind === "coin" || kind === "shutter"){
+    if (judge === "MASKED"){ eff = 0; masked = true; G.masked++; flash("MASKED"); SE.masked(); }
+    else if (judge === "OOP"){ eff = amount * 1.25; flash("OUT-OF-PHASE"); SE.oop();
+      if (kind === "shutter") say("チーフ", "今のシャッター、拍とズレてたぞ。次の拍を待て", 4);
     }
-
-    function selectGadget(g) {
-      activeGadget = g;
-      document.querySelectorAll('.gadget-slot').forEach(btn => {
-        btn.classList.toggle('active', Number(btn.dataset.g) === g);
-      });
+  }
+  if (eff > 0){
+    for (const g of G.guards){
+      const d = Math.hypot(g.x - x, g.y - y);
+      const radius = kind === "coin" ? 165 : 70;
+      if (d < radius){ g.det = Math.min(1, g.det + eff/100 * (1 - d/radius) + 0.25); g.tx = x; g.ty = y; if (g.state === "patrol") g.state = "suspicious"; }
     }
+  }
+  return masked;
+}
 
-    function triggerGadget() {
-      if (gameOver) return;
-      if (activeGadget === 3) {
-        // Smoke Compact
-        smokePos = { x: player.x, y: player.y };
-        smokeTimer = 4.0;
-      } else if (activeGadget === 4) {
-        // Decoy Coin thrown forward
-        decoy = { x: Math.min(800, player.x + 110), y: player.y, timer: 4.5 };
+function throwCoin(tx, ty){
+  if (mode !== "play" || G.coins <= 0 || G.coinFx) return;
+  const d = Math.hypot(tx - G.px, ty - G.py);
+  if (d > 170){ const s = 170 / d; tx = G.px + (tx - G.px) * s; ty = G.py + (ty - G.py) * s; }
+  G.coins--; G.coinFx = { x0:G.px, y0:G.py, x:tx, y:ty, t:0, dur:0.35 };
+  updateGadgetButtons();
+}
+function useSmoke(){
+  if (mode !== "play" || G.smokes <= 0) return;
+  G.smokes--; G.smokeFx.push({ x:G.px, y:G.py, r:64, t:4 });
+  tone(1200, 0, .3, "sine", .02, 300);
+  updateGadgetButtons();
+}
+function nearGoal(){ return Math.hypot(G.px - M1.goal[0], G.py - M1.goal[1]) < 52; }
+
+let lastTs = 0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (ts - lastTs) / 1000 || 0.016); lastTs = ts;
+  if (mode === "play" || mode === "frame"){ G.time += dt; bassline(G.time); if (mode === "play") update(dt); }
+  draw();
+}
+function update(dt){
+  G.t += dt; if (G.msgT > 0) G.msgT -= dt; if (G.flashT > 0) G.flashT -= dt;
+  let dx = 0, dy = 0;
+  if (keys["w"] || keys["arrowup"]) dy -= 1;
+  if (keys["s"] || keys["arrowdown"]) dy += 1;
+  if (keys["a"] || keys["arrowleft"]) dx -= 1;
+  if (keys["d"] || keys["arrowright"]) dx += 1;
+  let mag = Math.hypot(dx, dy);
+  G.running = !!keys["shift"];
+  if (stickVec && stickMag > 0.18){ dx = stickVec.x; dy = stickVec.y; mag = stickMag; G.running = stickMag > 0.82; }
+  G.moving = mag > 0.05;
+  if (G.moving){
+    const run = G.running;
+    const sp = (run ? 128 : 58) * Math.min(1, mag || 1);
+    const ux = dx / (mag || 1), uy = dy / (mag || 1);
+    G.face = Math.atan2(uy, ux);
+    const nx = G.px + ux * sp * dt, ny = G.py + uy * sp * dt;
+    if (!collide(nx, G.py)) G.px = nx;
+    if (!collide(G.px, ny)) G.py = ny;
+    G.stepAcc += sp * dt;
+    if (G.stepAcc > 26){ G.stepAcc = 0; if (run) SE.step(); }
+  }
+  G.floorMult = floorMultAt(G.px, G.py);
+  const targetNoise = G.moving ? (G.running ? 72 : 26) * G.floorMult : 0;
+  G.noise += (targetNoise - G.noise) * Math.min(1, dt * (targetNoise > G.noise ? 7 : 3.2));
+  if (G.noise > 46){
+    for (const g of G.guards){
+      const d = Math.hypot(g.x - G.px, g.y - G.py);
+      const hearR = 34 + G.noise * 1.15;
+      if (d < hearR && !segHitsWall(g.x, g.y, G.px, G.py)){
+        g.det = Math.min(1, g.det + dt * 0.85); g.tx = G.px; g.ty = G.py;
+        if (g.state === "patrol") g.state = "suspicious";
       }
     }
-
-    function rectCircleCollide(rx, ry, rw, rh, cx, cy, cr) {
-      const closestX = Math.max(rx, Math.min(cx, rx + rw));
-      const closestY = Math.max(ry, Math.min(cy, ry + rh));
-      const dx = cx - closestX;
-      const dy = cy - closestY;
-      return (dx * dx + dy * dy) < (cr * cr);
+  }
+  for (const g of G.guards){
+    const sees = canSee(g, G.px, G.py);
+    if (sees){
+      const d = Math.hypot(g.x - G.px, g.y - G.py);
+      g.det = Math.min(1, g.det + dt * (1.9 - d / 130));
+      g.loseT = 0; g.tx = G.px; g.ty = G.py;
+      if (g.state === "patrol") g.state = "suspicious";
+    } else {
+      g.loseT += dt;
+      if (g.state === "patrol") g.det = Math.max(0, g.det - dt * 0.25);
     }
-
-    function showEnd(win, title, sub) {
-      gameOver = true;
-      document.getElementById('overlay-title').textContent = title;
-      document.getElementById('overlay-title').className = `font-display font-black text-3xl sm:text-4xl tracking-widest ${win ? 'text-mustard' : 'text-orange'}`;
-      document.getElementById('overlay-sub').textContent = sub;
-      document.getElementById('overlay-msg').classList.remove('hidden');
-      const badge = document.getElementById('status-badge');
-      badge.textContent = win ? 'CLEARED' : 'ALERT!';
-      badge.className = `border border-ivory/50 rounded-full px-2.5 py-0.5 text-[11px] font-display font-bold ${win ? 'bg-mustard text-charcoal' : 'bg-orange text-ivory'}`;
+    if (g.det >= 1 && g.state !== "alert"){
+      g.state = "alert"; G.seen++; G.alarms++; SE.alarm();
+      say("警備員", "侵入者だ！ 止まれ！", 3);
     }
-
-    function update(dt) {
-      if (gameOver) return;
-
-      timeLeft = Math.max(0, timeLeft - dt);
-      const mins = String(Math.floor(timeLeft / 60)).padStart(2, '0');
-      const secs = String(Math.floor(timeLeft % 60)).padStart(2, '0');
-      document.getElementById('timer-display').textContent = `${mins}:${secs}`;
-
-      if (smokeTimer > 0) smokeTimer = Math.max(0, smokeTimer - dt);
-      if (decoy) {
-        decoy.timer -= dt;
-        if (decoy.timer <= 0) decoy = null;
-      }
-
-      // Player movement
-      let vx = 0, vy = 0;
-      if (keys['ArrowUp'] || keys['w'] || keys['W']) vy -= 1;
-      if (keys['ArrowDown'] || keys['s'] || keys['S']) vy += 1;
-      if (keys['ArrowLeft'] || keys['a'] || keys['A']) vx -= 1;
-      if (keys['ArrowRight'] || keys['d'] || keys['D']) vx += 1;
-      if (vx || vy) {
-        const len = Math.hypot(vx, vy);
-        vx /= len; vy /= len;
-        const nx = Math.max(player.r, Math.min(canvas.width - player.r, player.x + vx * player.speed * dt));
-        const ny = Math.max(player.r, Math.min(canvas.height - player.r, player.y + vy * player.speed * dt));
-        if (!walls.some(w => rectCircleCollide(w.x, w.y, w.w, w.h, nx, player.y, player.r))) player.x = nx;
-        if (!walls.some(w => rectCircleCollide(w.x, w.y, w.w, w.h, player.x, ny, player.r))) player.y = ny;
-      }
-
-      // Guards patrol & vision check
-      guards.forEach(g => {
-        if (decoy) {
-          g.angle = Math.atan2(decoy.y - g.y, decoy.x - g.x);
-        } else {
-          g.y += g.dir * g.speed * dt;
-          if (g.y > g.maxY) { g.y = g.maxY; g.dir = -1; }
-          if (g.y < g.minY) { g.y = g.minY; g.dir = 1; }
-          g.angle = g.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-        }
-
-        // Check if player is inside guard vision cone (ignored if hidden inside smoke)
-        const inSmoke = smokeTimer > 0 && Math.hypot(player.x - smokePos.x, player.y - smokePos.y) < 62;
-        if (!inSmoke) {
-          const dx = player.x - g.x;
-          const dy = player.y - g.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < g.visionLen) {
-            const angleToPlayer = Math.atan2(dy, dx);
-            let diff = Math.abs(angleToPlayer - g.angle);
-            if (diff > Math.PI) diff = 2 * Math.PI - diff;
-            if (diff < 0.36) {
-              showEnd(false, 'DETECTED!', '警備員のライトに見つかりました。スモークやコインでやり過ごしましょう。');
-            }
-          }
-        }
-      });
-
-      // Objective reached
-      if (Math.hypot(player.x - safe.x, player.y - safe.y) < player.r + safe.r) {
-        showEnd(true, 'MISSION COMPLETE', '金庫のマイクロフィルムを無音で回収しました！');
-      }
+    guardMove(g, dt);
+    if (Math.hypot(g.x - G.px, g.y - G.py) < 17 && g.state === "alert"){ failMission("警備員に確保されました"); return; }
+  }
+  G.camAngle = M1.camera.base + Math.sin(G.time * (Math.PI * 2 / 4)) * 52;
+  const camSees = canSeeCam(G.px, G.py);
+  if (camSees){ G.camDet = Math.min(1, G.camDet + dt * 1.1); }
+  else G.camDet = Math.max(0, G.camDet - dt * 0.5);
+  if (G.camDet >= 1){
+    G.camDet = 0; G.alarms++; G.seen++; SE.alarm();
+    say("チーフ", "カメラに映った。警報が上がるぞ", 3.5);
+    for (const g of G.guards){ g.tx = G.px; g.ty = G.py; if (g.state === "patrol"){ g.state = "suspicious"; g.det = Math.max(g.det, 0.55); } }
+  }
+  if (G.coinFx){
+    const c = G.coinFx; c.t += dt;
+    if (c.t >= c.dur){
+      SE.coin();
+      const masked = noiseEvent(65, c.x, c.y, "coin");
+      if (masked) say("ヴェルヴェット", "拍子ぴったり。そのまま数秒だけ、景色を見ていてくれ", 4);
+      else if (G.guards.some(g => g.state !== "patrol")) say("警備員", "ん……？ 今、柱の裏で何か落ちたか？", 3);
+      G.coinFx = null;
     }
+  }
+  G.smokeFx = G.smokeFx.filter(s => (s.t -= dt) > 0);
+  if (keys["4"]){ keys["4"] = false; const a = G.face; throwCoin(G.px + Math.cos(a) * 120, G.py + Math.sin(a) * 120); }
+  if (keys["3"]){ keys["3"] = false; useSmoke(); }
+  if (keys["1"] || keys["e"]){ keys["1"] = false; keys["e"] = false; if (nearGoal() && !G.photo) openFrame(); }
+  if (tapTarget){
+    const tt = tapTarget; tapTarget = null;
+    const wx = (tt.sx - CX) / ISO_S, wy = (tt.sy - CY) / (ISO_S * 0.5);
+    const px2 = (wx + wy) / 2, py2 = (wy - wx) / 2;
+    if (px2 > 0 && px2 < WORLD_W && py2 > 0 && py2 < WORLD_H) throwCoin(px2, py2);
+  }
+  if (G.photo && Math.hypot(G.px - M1.exit.x, G.py - M1.exit.y) < 30){ clearMission(); }
+}
+function canSee(g, x, y){
+  if (inSmoke(x, y)) return false;
+  const d = Math.hypot(g.x - x, g.y - y);
+  if (d > 128) return false;
+  const a = Math.atan2(y - g.y, x - g.x);
+  if (Math.abs(angDiff(a, g.face)) > 0.62) return false;
+  return !segHitsWall(g.x, g.y, x, y);
+}
+function canSeeCam(x, y){
+  if (inSmoke(x, y)) return false;
+  const c = M1.camera, d = Math.hypot(c.x - x, c.y - y);
+  if (d > 150) return false;
+  const a = Math.atan2(y - c.y, x - c.x);
+  if (Math.abs(angDiff(a, G.camAngle * Math.PI/180)) > 0.5) return false;
+  return !segHitsWall(c.x, c.y, x, y);
+}
+function guardMove(g, dt){
+  let sp = 0, ta = null;
+  if (g.state === "patrol"){
+    if (g.wait > 0){ g.wait -= dt; return; }
+    ta = g.dir > 0 ? [g.x2, g.y2] : [g.x1, g.y1];
+    sp = Math.hypot(g.x2-g.x1, g.y2-g.y1) / g.dur;
+  } else if (g.state === "suspicious"){
+    g.face = Math.atan2(g.ty - g.y, g.tx - g.x);
+    g.det -= dt * 0.12;
+    if (g.det < 0.45){ g.state = "investigate"; }
+    return;
+  } else if (g.state === "investigate"){
+    ta = [g.tx, g.ty]; sp = 62;
+    if (Math.hypot(g.tx - g.x, g.ty - g.y) < 8){ g.state = "patrol"; g.det = Math.max(0, g.det - 0.4); g.wait = 0.6; return; }
+  } else if (g.state === "alert"){
+    ta = [G.px, G.py]; sp = 96;
+    if (!canSee(g, G.px, G.py) && g.loseT > 2.2){ g.state = "investigate"; g.det = 0.6; }
+  }
+  if (ta){
+    const d = Math.hypot(ta[0]-g.x, ta[1]-g.y);
+    if (d > 2){
+      const ux = (ta[0]-g.x)/d, uy = (ta[1]-g.y)/d;
+      g.face = Math.atan2(uy, ux);
+      const nx = g.x + ux*sp*dt, ny = g.y + uy*sp*dt;
+      if (!collide(nx, g.y)) g.x = nx;
+      if (!collide(g.x, ny)) g.y = ny;
+    } else if (g.state === "patrol"){ g.dir *= -1; g.wait = 0.9; }
+  }
+}
+function failMission(why){
+  if (G.over) return; G.over = true;
+  showResult(false, why);
+}
+function clearMission(){
+  if (G.over) return; G.over = true;
+  SE.clear();
+  let rank = "C";
+  if (G.seen === 0 && G.alarms === 0 && G.framed && G.time <= M1.par) rank = "S";
+  else if (G.seen === 0 && G.alarms === 0) rank = "A";
+  else if (G.alarms <= 1) rank = "B";
+  save = { missions: { ...(save && save.missions), m01: { rank: rank, framed: G.framed, time: Math.round(G.time) } } };
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){}
+  showResult(true, "", rank);
+}
+function fmtTime(s){ const m = Math.floor(s/60), ss = Math.floor(s%60); return m + ":" + String(ss).padStart(2,"0"); }
+function showResult(cleared, why, rank){
+  mode = "result";
+  document.getElementById("result").classList.remove("hidden");
+  document.getElementById("resTitle").textContent = cleared ? "MISSION 01 — COMPLETE" : "MISSION FAILED";
+  document.getElementById("resRank").textContent = cleared ? rank : "—";
+  document.getElementById("resFramed").classList.toggle("hidden", !(cleared && G.framed));
+  document.getElementById("resTime").textContent = fmtTime(G.time);
+  document.getElementById("resSeen").textContent = G.seen;
+  document.getElementById("resAlarm").textContent = G.alarms;
+  document.getElementById("resMasked").textContent = G.masked;
+  document.getElementById("resLine").innerHTML = cleared
+    ? (rank === "S"
+        ? "<b>チーフ：</b>「見事だ。ラウンジのジャズに、お前の足音は一音も混ざらなかった」"
+        : "<b>チーフ：</b>「記録は回収できたが、向こうも気づいた。……次は針を赤域に入れるな」")
+    : why + "。痕跡を残さず、やり直してください。";
+  refreshTitle();
+}
 
-    function draw() {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
+const framePanel = document.getElementById("framePanel"), finder = document.getElementById("finder"),
+      framePan = document.getElementById("framePan"), tagMain = document.getElementById("tagMain"), tagSub = document.getElementById("tagSub");
+const FINDER_W = 36;
+function layoutFinder(){
+  const left = Number(framePan.value) / 100 * (100 - FINDER_W);
+  finder.style.left = left + "%"; finder.style.width = FINDER_W + "%";
+  const inF = c => (c > left + 3 && c < left + FINDER_W - 3);
+  tagMain.classList.toggle("in", inF(56)); tagSub.classList.toggle("in", inF(80));
+}
+framePan.addEventListener("input", layoutFinder);
+function openFrame(){ mode = "frame"; framePanel.classList.remove("hidden"); layoutFinder(); }
+document.getElementById("btnFrameCancel").addEventListener("click", ()=>{ framePanel.classList.add("hidden"); mode = "play"; });
+document.getElementById("btnShutter").addEventListener("click", ()=>{
+  const left = Number(framePan.value) / 100 * (100 - FINDER_W);
+  const inF = c => (c > left + 3 && c < left + FINDER_W - 3);
+  if (!inF(56)){ say("ヴェルヴェット", "主対象が枠の外だ。構図を直す", 3); framePanel.classList.add("hidden"); mode = "play"; return; }
+  SE.shutter();
+  noiseEvent(20, G.px, G.py, "shutter");
+  G.photo = true; G.framed = inF(80);
+  framePanel.classList.add("hidden"); mode = "play";
+  say("ヴェルヴェット", "ライターの火、点火。……撮影完了。ケースは1ミリも動かしていない", 4.5);
+  setTimeout(()=>{ if (mode === "play" && G.framed) say("チーフ", "……枠の端、バーの奥に二重帳簿の控室が写っている。よく拾ったな。次の中央通信センターで、下層の盗聴ポイントが1つ絞れるぞ", 6); }, 4800);
+  setTimeout(()=>{ if (mode === "play") say("チーフ", "バルコニーの柵を越えろ。迎えのボートがエンジンを切って待っている", 5); }, G.framed ? 11500 : 5500);
+});
 
-      // Floor grid (Mid-century tile)
-      ctx.strokeStyle = 'rgba(242, 235, 224, 0.06)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < canvas.width; x += 40) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+function draw(){
+  ctx.fillStyle = "#232220"; ctx.fillRect(0, 0, W, H);
+  if (mode === "title"){ return; }
+  drawFloor(); drawEntities(); drawHUD();
+}
+function isoPoly(pts, fill, stroke){
+  ctx.beginPath();
+  pts.forEach((p, i)=>{ const s = w2s(p[0], p[1]); i ? ctx.lineTo(s[0], s[1]) : ctx.moveTo(s[0], s[1]); });
+  ctx.closePath();
+  if (fill){ ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = 2; ctx.stroke(); }
+}
+function drawFloor(){
+  isoPoly([[0,0],[WORLD_W,0],[WORLD_W,WORLD_H],[0,WORLD_H]], "#33302B", "#F2EBE0");
+  for (const z of M1.zones){ isoPoly([[z.x,z.y],[z.x+z.w,z.y],[z.x+z.w,z.y+z.h],[z.x,z.y+z.h]], z.col, "rgba(242,235,224,.35)");
+    const s = w2s(z.x + 8, z.y + 16); ctx.fillStyle = "rgba(242,235,224,.55)"; ctx.font = "700 11px sans-serif"; ctx.fillText(z.label, s[0], s[1]); }
+  const es = w2s(M1.exit.x, M1.exit.y);
+  ctx.beginPath(); ctx.arc(es[0], es[1] - 6, G.photo ? 13 : 9, 0, Math.PI*2);
+  ctx.fillStyle = G.photo ? "#E0A526" : "rgba(242,235,224,.3)"; ctx.fill();
+  ctx.fillStyle = "#2B2A29"; ctx.font = "900 9px sans-serif"; ctx.textAlign = "center"; ctx.fillText("EXIT", es[0], es[1] - 3); ctx.textAlign = "left";
+  const gs = w2s(M1.goal[0], M1.goal[1]);
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(gs[0], gs[1] + 4, 20, 8, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = G.photo ? "#6b6156" : "#8a6d3b"; ctx.fillRect(gs[0] - 17, gs[1] - 16, 34, 20);
+  ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2; ctx.strokeRect(gs[0] - 17, gs[1] - 16, 34, 20);
+  ctx.fillStyle = "#E0A526"; ctx.fillRect(gs[0] - 3, gs[1] - 17, 6, 6);
+  if (!G.photo){ ctx.fillStyle = "#F2EBE0"; ctx.font = "700 10px sans-serif"; ctx.fillText("BRIEFCASE", gs[0] - 26, gs[1] - 24); }
+  const walls = [...M1.walls].sort((a,b)=> (a.x+a.y) - (b.x+b.y));
+  for (const w of walls) drawWall(w);
+}
+function drawWall(w){
+  const hgt = 52;
+  const corners = [[w.x,w.y],[w.x+w.w,w.y],[w.x+w.w,w.y+w.h],[w.x,w.y+w.h]];
+  const top = corners.map(p => { const s = w2s(p[0], p[1]); return [s[0], s[1] - hgt]; });
+  const bot = corners.map(p => w2s(p[0], p[1]));
+  ctx.beginPath(); ctx.moveTo(bot[1][0], bot[1][1]); ctx.lineTo(bot[2][0], bot[2][1]); ctx.lineTo(top[2][0], top[2][1]); ctx.lineTo(top[1][0], top[1][1]); ctx.closePath();
+  ctx.fillStyle = "#5d4a36"; ctx.fill(); ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(bot[2][0], bot[2][1]); ctx.lineTo(bot[3][0], bot[3][1]); ctx.lineTo(top[3][0], top[3][1]); ctx.lineTo(top[2][0], top[2][1]); ctx.closePath();
+  ctx.fillStyle = "#6F4E37"; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); top.forEach((p,i)=> i ? ctx.lineTo(p[0],p[1]) : ctx.moveTo(p[0],p[1])); ctx.closePath();
+  ctx.fillStyle = "#7d5c40"; ctx.fill(); ctx.stroke();
+}
+function cone(x, y, face, range, half, col){
+  const steps = 14; ctx.beginPath();
+  const s0 = w2s(x, y); ctx.moveTo(s0[0], s0[1] - 14);
+  for (let i = 0; i <= steps; i++){
+    const a = face - half + (2 * half * i / steps);
+    const e = w2s(x + Math.cos(a) * range, y + Math.sin(a) * range);
+    ctx.lineTo(e[0], e[1] - 14);
+  }
+  ctx.closePath(); ctx.fillStyle = col; ctx.fill();
+}
+function drawPerson(x, y, opts){
+  const s = w2s(x, y), sx = s[0], sy = s[1];
+  ctx.fillStyle = "rgba(0,0,0,.4)"; ctx.beginPath(); ctx.ellipse(sx, sy + 3, 13, 5, 0, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = opts.body; ctx.strokeStyle = "#141312"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(sx - 9, sy + 2); ctx.lineTo(sx - 6, sy - 20); ctx.quadraticCurveTo(sx, sy - 26, sx + 6, sy - 20); ctx.lineTo(sx + 9, sy + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.arc(sx, sy - 30, 8, 0, Math.PI*2); ctx.fillStyle = opts.skin; ctx.fill(); ctx.stroke();
+  if (opts.cap){ ctx.fillStyle = opts.cap; ctx.fillRect(sx - 9, sy - 36, 18, 5); ctx.fillRect(sx + 2, sy - 33, 10, 3); }
+  if (opts.glasses){ ctx.fillStyle = "#141312"; ctx.fillRect(sx - 7, sy - 32, 14, 4); }
+  return [sx, sy];
+}
+function drawEntities(){
+  const items = [];
+  for (const g of G.guards) items.push({ k:"g", o:g, s:g.x + g.y });
+  items.push({ k:"p", o:null, s:G.px + G.py });
+  items.push({ k:"cam", o:null, s:M1.camera.x + M1.camera.y - 40 });
+  items.sort((a,b)=> a.s - b.s);
+  for (const g of G.guards) cone(g.x, g.y, g.face, 128, 0.62, g.state === "alert" ? "rgba(217,91,48,.30)" : "rgba(224,165,38,.20)");
+  cone(M1.camera.x, M1.camera.y, G.camAngle * Math.PI/180, 150, 0.5, "rgba(217,91,48,.28)");
+  for (const it of items){
+    if (it.k === "g"){
+      const g = it.o;
+      const pos = drawPerson(g.x, g.y, { body:"#31435c", skin:"#d9b48f", cap:"#22344a" });
+      const sx = pos[0], sy = pos[1];
+      const f = w2s(g.x + Math.cos(g.face) * 30, g.y + Math.sin(g.face) * 30);
+      ctx.fillStyle = "rgba(242,235,224,.25)"; ctx.beginPath(); ctx.arc(f[0], f[1] - 12, 7, 0, Math.PI*2); ctx.fill();
+      if (g.det > 0.04){
+        ctx.fillStyle = "rgba(20,19,18,.7)"; ctx.fillRect(sx - 16, sy - 56, 32, 6);
+        ctx.fillStyle = g.det > 0.75 ? "#D95B30" : "#E0A526"; ctx.fillRect(sx - 15, sy - 55, 30 * Math.min(1, g.det), 4);
+        ctx.fillStyle = "#F2EBE0"; ctx.font = "900 13px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(g.state === "alert" ? "!" : "?", sx, sy - 60); ctx.textAlign = "left";
       }
-      for (let y = 0; y < canvas.height; y += 40) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
-      }
-
-      // Draw Walls (Warm wood partitions)
-      walls.forEach(w => {
-        ctx.fillStyle = '#141312';
-        ctx.fillRect(w.x + 4, w.y + 4, w.w, w.h);
-        ctx.fillStyle = '#7C5A38';
-        ctx.fillRect(w.x, w.y, w.w, w.h);
-        ctx.strokeStyle = '#F2EBE0';
-        ctx.lineWidth = 1.5;
-        ctx.strokeRect(w.x, w.y, w.w, w.h);
-      });
-
-      // Draw Safe (Objective)
-      ctx.fillStyle = '#E0A526';
-      ctx.beginPath(); ctx.arc(safe.x, safe.y, safe.r + 6, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#2B2A29';
-      ctx.fillRect(safe.x - 18, safe.y - 18, 36, 36);
-      ctx.strokeStyle = '#F2EBE0'; ctx.lineWidth = 2;
-      ctx.strokeRect(safe.x - 18, safe.y - 18, 36, 36);
-      ctx.fillStyle = '#F2EBE0'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('SAFE', safe.x, safe.y + 4);
-
-      // Draw Decoy Coin ripple
-      if (decoy) {
-        ctx.strokeStyle = '#E0A526'; ctx.lineWidth = 2;
-        const r = 12 + (4.5 - decoy.timer) * 14 % 36;
-        ctx.beginPath(); ctx.arc(decoy.x, decoy.y, r, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#E0A526';
-        ctx.beginPath(); ctx.arc(decoy.x, decoy.y, 5, 0, Math.PI * 2); ctx.fill();
-      }
-
-      // Draw Guards & Vision Cones
-      guards.forEach(g => {
-        ctx.save();
-        ctx.fillStyle = 'rgba(224, 165, 38, 0.22)';
-        ctx.beginPath();
-        ctx.moveTo(g.x, g.y);
-        ctx.arc(g.x, g.y, g.visionLen, g.angle - 0.36, g.angle + 0.36);
-        ctx.closePath();
-        ctx.fill();
-        ctx.restore();
-
-        ctx.fillStyle = '#D95B30';
-        ctx.beginPath(); ctx.arc(g.x, g.y, 14, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#F2EBE0'; ctx.lineWidth = 2; ctx.stroke();
-      });
-
-      // Draw Smoke Cloud
-      if (smokeTimer > 0) {
-        ctx.fillStyle = 'rgba(242, 235, 224, 0.55)';
-        ctx.beginPath(); ctx.arc(smokePos.x, smokePos.y, 62, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#1F6E78'; ctx.lineWidth = 2; ctx.stroke();
-      }
-
-      // Draw Player (Velvet Agent)
-      ctx.fillStyle = '#1F6E78';
-      ctx.beginPath(); ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#F2EBE0'; ctx.lineWidth = 2.5; ctx.stroke();
-      ctx.fillStyle = '#2B2A29';
-      ctx.beginPath(); ctx.arc(player.x, player.y, 6, 0, Math.PI * 2); ctx.fill();
+    } else if (it.k === "cam"){
+      const s = w2s(M1.camera.x, M1.camera.y), sx = s[0], sy = s[1];
+      ctx.fillStyle = "#B8B8B2"; ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2;
+      ctx.fillRect(sx - 10, sy - 66, 20, 12); ctx.strokeRect(sx - 10, sy - 66, 20, 12);
+      ctx.fillStyle = G.camDet > 0.5 ? "#D95B30" : "#1F6E78"; ctx.beginPath(); ctx.arc(sx + 6, sy - 60, 3.5, 0, Math.PI*2); ctx.fill();
+      if (G.camDet > 0.04){ ctx.fillStyle = "rgba(20,19,18,.7)"; ctx.fillRect(sx - 16, sy - 84, 32, 6);
+        ctx.fillStyle = "#D95B30"; ctx.fillRect(sx - 15, sy - 83, 30 * G.camDet, 4); }
+    } else {
+      drawPerson(G.px, G.py, { body:"#1d1c1b", skin:"#d9b48f", glasses:true });
     }
+  }
+  for (const s of G.smokeFx){
+    const p = w2s(s.x, s.y);
+    ctx.fillStyle = "rgba(242,235,224,.5)";
+    for (let i = 0; i < 7; i++){ const a = i * 2.4 + s.t; ctx.beginPath(); ctx.arc(p[0] + Math.cos(a) * 22, p[1] - 14 + Math.sin(a) * 10, 17, 0, Math.PI*2); ctx.fill(); }
+  }
+  if (G.coinFx){
+    const c = G.coinFx, k = c.t / c.dur;
+    const x = c.x0 + (c.x - c.x0) * k, y = c.y0 + (c.y - c.y0) * k;
+    const p = w2s(x, y);
+    ctx.fillStyle = "#E0A526"; ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(p[0], p[1] - 14 - Math.sin(k * Math.PI) * 26, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+  }
+  if (!G.photo && nearGoal()){
+    const g2 = w2s(M1.goal[0], M1.goal[1]);
+    ctx.fillStyle = "#E0A526"; ctx.font = "700 12px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("E / カメラボタン：撮影", g2[0], g2[1] - 44); ctx.textAlign = "left";
+  }
+}
+function drawHUD(){
+  const px = 14, py = 12, pw = 252, ph = 104;
+  ctx.fillStyle = "rgba(27,26,25,.88)"; ctx.strokeStyle = "rgba(242,235,224,.5)"; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#F2EBE0"; ctx.font = "900 11px sans-serif"; ctx.fillText("NOISE LEVEL", px + 12, py + 20);
+  ctx.fillStyle = "#E0A526"; ctx.font = "700 10px sans-serif"; ctx.fillText("RESONANCE: JAZZ BASS 2&4", px + 118, py + 20);
+  const mx = px + 12, mw = pw - 24, my = py + 34, mh = 16;
+  ctx.fillStyle = "#141312"; ctx.fillRect(mx, my, mw, mh);
+  const p = beatPhase(G.time);
+  for (const c of [BEAT, BEAT*3]){
+    const bx = mx + ((c - 0.12) / BAR) * mw, bw = (0.24 / BAR) * mw;
+    ctx.fillStyle = "rgba(224,165,38,.85)"; ctx.fillRect(bx, my, bw, mh);
+  }
+  const needleX = mx + (p / BAR) * mw;
+  ctx.fillStyle = "#F2EBE0"; ctx.fillRect(needleX - 1, my - 3, 2, mh + 6);
+  const ny = my + mh + 10;
+  ctx.fillStyle = "#141312"; ctx.fillRect(mx, ny, mw, 13);
+  const nv = Math.min(100, G.noise);
+  ctx.fillStyle = nv > 62 ? "#D95B30" : (nv > 34 ? "#E0A526" : "#1F6E78");
+  ctx.fillRect(mx, ny, mw * nv / 100, 13);
+  ctx.strokeStyle = "rgba(242,235,224,.4)"; ctx.lineWidth = 1; ctx.strokeRect(mx, ny, mw, 13);
+  ctx.fillStyle = "#F2EBE0"; ctx.font = "700 10px sans-serif";
+  ctx.fillText("FLOOR ×" + G.floorMult.toFixed(1), mx, ny + 26);
+  ctx.fillText(G.running ? "RUN" : (G.moving ? "WALK" : "STILL"), mx + 76, ny + 26);
+  if (G.photo) { ctx.fillStyle = "#E0A526"; ctx.fillText("FILM ✓ → EXIT", mx + 128, ny + 26); }
+  ctx.fillStyle = "rgba(27,26,25,.88)"; ctx.beginPath(); ctx.roundRect(W - 196, 12, 182, 64, 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#F2EBE0"; ctx.font = "900 12px sans-serif";
+  ctx.fillText("MISSION 01", W - 184, 34);
+  ctx.font = "700 12px sans-serif";
+  ctx.fillText("TIME " + fmtTime(G.time) + " / PAR " + fmtTime(M1.par), W - 184, 54);
+  ctx.fillStyle = G.alarms ? "#D95B30" : "#9fd4da";
+  ctx.fillText("ALERT " + G.alarms + "   SEEN " + G.seen, W - 184, 70);
+  if (G.flashT > 0){
+    ctx.font = "900 30px sans-serif"; ctx.textAlign = "center";
+    ctx.fillStyle = G.flash === "MASKED" ? "#E0A526" : "#D95B30";
+    ctx.fillText(G.flash, W/2, 74); ctx.textAlign = "left";
+  }
+  if (G.msgT > 0 && G.msg){
+    ctx.fillStyle = "rgba(27,26,25,.9)"; ctx.beginPath(); ctx.roundRect(14, H - 74, W - 28, 60, 10); ctx.fill();
+    ctx.strokeStyle = "rgba(224,165,38,.6)"; ctx.stroke();
+    ctx.fillStyle = "#E0A526"; ctx.font = "900 12px sans-serif"; ctx.fillText(G.speaker, 28, H - 50);
+    ctx.fillStyle = "#F2EBE0"; ctx.font = "13px sans-serif";
+    wrapText(G.msg, 28, H - 30, W - 56, 17);
+  }
+  ctx.fillStyle = "rgba(242,235,224,.5)"; ctx.font = "11px sans-serif";
+  ctx.fillText("WASD/矢印：移動（スティック） Shift：走行  1/E：カメラ  3：スモーク  4：コイン（向いた先） 画面タップ：コイン投擲先", 14, H - 6);
+}
+function wrapText(text, x, y, maxW, lh){
+  const chars = text.split(""); let line = "", yy = y;
+  for (const ch of chars){
+    if (ctx.measureText(line + ch).width > maxW){ ctx.fillText(line, x, yy); line = ch; yy += lh; if (yy > y + lh) break; }
+    else line += ch;
+  }
+  if (line) ctx.fillText(line, x, yy);
+}
 
-    function loop(now) {
-      const dt = Math.min(0.05, (now - lastTime) / 1000);
-      lastTime = now;
-      update(dt);
-      draw();
-      requestAnimationFrame(loop);
-    }
-
-    window.addEventListener('keydown', e => {
-      keys[e.key] = true;
-      if (['1', '2', '3', '4'].includes(e.key)) selectGadget(Number(e.key));
-      if (e.code === 'Space') { e.preventDefault(); triggerGadget(); }
-    });
-    window.addEventListener('keyup', e => { keys[e.key] = false; });
-
-    document.querySelectorAll('.gadget-slot').forEach(btn => {
-      btn.addEventListener('click', () => {
-        selectGadget(Number(btn.dataset.g));
-        triggerGadget();
-      });
-    });
-    document.getElementById('btn-reset').addEventListener('click', resetGame);
-    document.getElementById('btn-overlay-retry').addEventListener('click', resetGame);
-
-    resetGame();
-    requestAnimationFrame(loop);
-  </script>
+function refreshTitle(){
+  const has = !!(save && save.missions && save.missions.m01);
+  document.getElementById("btnContinue").classList.toggle("hidden", !has);
+  document.getElementById("clearedBadge").textContent = has
+    ? "MISSION 01 記録 — RANK " + save.missions.m01.rank + (save.missions.m01.framed ? " / FRAMED" : "") : "";
+}
+function startMission(){
+  document.getElementById("title").classList.add("hidden");
+  document.getElementById("result").classList.add("hidden");
+  resetMission();
+  document.getElementById("briefing").classList.remove("hidden");
+  mode = "brief";
+}
+document.getElementById("btnStart").addEventListener("click", ()=>{
+  ensureAudio();
+  document.getElementById("briefing").classList.add("hidden");
+  mode = "play";
+});
+document.getElementById("btnNew").addEventListener("click", ()=>{
+  ensureAudio();
+  if (save && save.missions && save.missions.m01){
+    let ok = true;
+    for (let i = 1; i <= 3 && ok; i++) ok = confirm("記録があります。「はじめから」は記録を消します。よろしいですか？（確認 " + i + "/3）");
+    if (!ok) return;
+    save = null; try { localStorage.removeItem(SAVE_KEY); } catch(e){}
+  }
+  startMission();
+});
+document.getElementById("btnContinue").addEventListener("click", ()=>{ ensureAudio(); startMission(); });
+document.getElementById("btnRetry").addEventListener("click", startMission);
+document.getElementById("btnToTitle").addEventListener("click", ()=>{
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("title").classList.remove("hidden");
+  mode = "title"; refreshTitle();
+});
+function updateGadgetButtons(){
+  document.getElementById("gCoin").innerHTML = "コイン ×" + (G.coins ?? 3) + "<small>DECOY COIN</small>";
+  document.getElementById("gSmoke").innerHTML = "スモーク ×" + (G.smokes ?? 2) + "<small>SMOKE</small>";
+}
+document.getElementById("gCoin").addEventListener("click", ()=>{ const a = G.face || 0; throwCoin(G.px + Math.cos(a)*120, G.py + Math.sin(a)*120); });
+document.getElementById("gSmoke").addEventListener("click", useSmoke);
+document.getElementById("gCam").addEventListener("click", ()=>{ if (nearGoal() && !G.photo) openFrame(); });
+document.getElementById("btnMusic").addEventListener("click", function(){
+  ensureAudio(); musicOn = !musicOn; this.textContent = musicOn ? "♪" : "—";
+  this.style.opacity = musicOn ? 1 : .5;
+});
+addEventListener("pointerdown", ensureAudio);
+refreshTitle();
+requestAnimationFrame(loop);
+</script>
 </body>
 </html>
