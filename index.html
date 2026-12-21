@@ -56,6 +56,10 @@
   .gbtn small{ display:block; font-size:9px; opacity:.7; letter-spacing:.1em; }
   .gbtn:disabled{ opacity:.35; }
   .gbtn img{ width:20px; height:20px; object-fit:contain; vertical-align:-5px; margin-right:3px; }
+  .mrow{ display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 2px; border-bottom:1px dashed rgba(242,235,224,.25); }
+  .mrow .mt{ font-size:14px; font-weight:700; letter-spacing:.06em; }
+  .mrow .ms{ font-size:11px; opacity:.75; }
+  .mrow .mbtn{ height:44px; padding:0 18px; font-size:14px; flex:none; }
   #briefing .card{ background:linear-gradient(rgba(43,42,41,.90), rgba(43,42,41,.96)), url("assets/chief-briefing.jpg") center/cover; }
   #btnMusic{ position:absolute; top:calc(env(safe-area-inset-top, 0px) + 10px); right:12px; z-index:50; width:44px; height:36px; border-radius:8px; border:2px solid rgba(242,235,224,.5); background:rgba(27,26,25,.7); color:var(--ivory); font-size:15px; }
   @media (pointer:coarse){ #stick{ display:block; } #gadgets{ display:flex; } }
@@ -67,7 +71,7 @@
 
   <div id="title">
     <img class="logo" src="icon-512.png" alt="VELVET AGENT: 00-MODE">
-    <div class="ver">MISSION 01 — v0.2.0</div>
+    <div class="ver">ALL MISSIONS — v0.3.0</div>
     <div id="clearedBadge"></div>
     <div id="menu">
       <button class="mbtn primary" id="btnNew">はじめから</button>
@@ -76,13 +80,20 @@
     <div class="foot">NONO GAMES — 00-MODE</div>
   </div>
 
+  <div id="missionPanel" class="panel hidden"><div class="card">
+    <h2>MISSION SELECT</h2><h3>作戦を選んでください</h3>
+    <div id="missionList"></div>
+    <div class="row"><button class="mbtn" id="btnMissionBack">タイトルへ</button></div>
+  </div></div>
+
   <div id="briefing" class="panel hidden"><div class="card">
-    <h2>MISSION 01 // 22:15</h2><h3>大使館ラウンジの夜</h3>
+    <h2 id="briefH2">MISSION 01 // 22:15</h2><h3 id="briefH3">大使館ラウンジの夜</h3><div id="briefLines">
     <p class="line"><b>チーフ：</b>「グラスの音に紛れろ、ヴェルヴェット。今夜のレセプションに、次の条約案を運ぶ外交官が混ざっている」</p>
     <p class="line agent"><b>ヴェルヴェット：</b>「ブリーフケースの中身だけね。持ち出さずに、フィルムに焼き付ければいい」</p>
     <p class="line"><b>チーフ：</b>「そうだ。最初の記録はシャッター音すら残すな。フロアのベースライン、2拍と4拍に重ねれば環境音へ溶ける」</p>
     <p class="line agent"><b>ヴェルヴェット：</b>「了解。VUの針はアイボリーの枠内、音はジャズの裏拍に収めておく」</p>
-    <p class="hint">目標：ブリーフケース（右端）を無音撮影し、バルコニー（左上）へ脱出せよ。絨毯は静か（0.6倍）、大理石は響く（1.3倍）。走ると NOISE が上がる。コインとシャッターは、VU のマスタード帯（拍）に重ねると MASKED になる。</p>
+    </div>
+    <p class="hint" id="briefHint">目標：ブリーフケース（右端）を無音撮影し、バルコニー（左上）へ脱出せよ。絨毯は静か（0.6倍）、大理石は響く（1.3倍）。走ると NOISE が上がる。コインとシャッターは、VU のマスタード帯（拍）に重ねると MASKED になる。</p>
     <div class="row"><button class="mbtn primary" id="btnStart">潜入開始</button></div>
   </div></div>
 
@@ -96,6 +107,23 @@
     <div class="stat"><span>MASKED（共鳴成功）</span><span id="resMasked">0</span></div>
     <p class="line" id="resLine" style="margin-top:12px;"></p>
     <div class="row"><button class="mbtn" id="btnRetry">もう一度</button><button class="mbtn primary" id="btnToTitle">タイトルへ</button></div>
+  </div></div>
+
+  <div id="vaultPanel" class="panel hidden"><div class="card">
+    <h2>VAULT LOCK</h2><h3>複合ロック — ダイヤル＆オシロスコープ</h3>
+    <div id="vaultDialStage">
+      <p class="line">ダイヤル <b id="vdStageLabel">1 / 3</b> — スライダーを合わせ、SET を押してください。感触：<b id="vdTension">—</b></p>
+      <input type="range" id="vdial" min="5" max="95" value="50" style="width:100%; accent-color:var(--mus);">
+      <p class="hint" id="vdHint"></p>
+      <div class="row"><button class="mbtn" id="btnVaultCancel">やめる</button><button class="mbtn primary" id="btnDialSet">SET</button></div>
+    </div>
+    <div id="vaultScopeStage" class="hidden">
+      <p class="line">波形合わせ — 一致度 <b id="vsMatch">0%</b>（96%以上で解除）</p>
+      <p class="hint">周波数</p><input type="range" id="vs0" min="0" max="100" value="20" style="width:100%; accent-color:var(--mus);">
+      <p class="hint">振幅</p><input type="range" id="vs1" min="0" max="100" value="50" style="width:100%; accent-color:var(--mus);">
+      <p class="hint">位相</p><input type="range" id="vs2" min="0" max="100" value="80" style="width:100%; accent-color:var(--mus);">
+      <div class="row"><button class="mbtn" id="btnVaultCancel2">やめる</button><button class="mbtn primary" id="btnScopeUnlock" disabled>解除</button></div>
+    </div>
   </div></div>
 
   <div id="framePanel" class="panel hidden"><div class="card" id="frameCard">
@@ -115,7 +143,8 @@
     <button class="gbtn" id="gCam"><img src="assets/gadget-lighter.png" alt="">カメラ<small>CAMERA</small></button>
     <button class="gbtn" id="gCoin"><img src="assets/gadget-coin.png" alt="">コイン ×3<small>DECOY COIN</small></button>
     <button class="gbtn" id="gSmoke"><img src="assets/gadget-compact.png" alt="">スモーク ×2<small>SMOKE</small></button>
-    <button class="gbtn" id="gBug" disabled><img src="assets/gadget-bug.png" alt="">盗聴器<small>MISSION 02</small></button>
+    <button class="gbtn" id="gBug" disabled><img src="assets/gadget-bug.png" alt="">盗聴器<small>BUG</small></button>
+    <button class="gbtn" id="gAct">実行<small>ACT / E</small></button>
   </div>
   <button id="btnMusic">♪</button>
 </div></div>
@@ -126,7 +155,10 @@ const SAVE_KEY = "velvet_agent_00_mode_save_v1";
 const cv = document.getElementById("game"), ctx = cv.getContext("2d");
 const W = cv.width, H = cv.height;
 
-const M1 = {
+const MISSIONS = {
+m01: {
+  num:"01", name:"大使館ラウンジの夜", clock:"22:15", kind:"photo", par:150,
+  resLabel:"RESONANCE: JAZZ BASS 2&4",
   zones: [
     { x:90, y:110, w:350, h:120, mult:0.6, label:"CARPET 0.6x", col:"rgba(31,110,120,0.30)" },
     { x:460, y:40, w:180, h:260, mult:1.3, label:"MARBLE 1.3x", col:"rgba(217,91,48,0.16)" }
@@ -140,10 +172,99 @@ const M1 = {
     { x1:525, y1:265, x2:525, y2:95, dur:6.2 }
   ],
   camera: { x:440, y:80, base:180 },
-  start: [52,170], goal: [600,170],
-  exit: { x:52, y:52 },
-  par: 150
+  lasers: [],
+  start: [52,170], goal: [600,170], exit: { x:52, y:52 },
+  frameMain:"マイクロ<br>フィルム", frameSub:"二重帳簿の<br>控室", frameMainPos:56, frameSubPos:80,
+  shutterDone:"ライターの火、点火。……撮影完了。ケースは1ミリも動かしていない",
+  shutterFramed:"……枠の端、バーの奥に二重帳簿の控室が写っている。よく拾ったな。次の中央通信センターで、下層の盗聴ポイントが1つ絞れるぞ",
+  shutterNext:"バルコニーの柵を越えろ。迎えのボートがエンジンを切って待っている",
+  resultS:"見事だ。ラウンジのジャズに、お前の足音は一音も混ざらなかった",
+  resultOther:"記録は回収できたが、向こうも気づいた。……次は針を赤域に入れるな"
+},
+m02: {
+  num:"02", name:"円形指令室と盗聴網", clock:"00:40", kind:"bug", par:170,
+  resLabel:"RESONANCE: REEL PULSE",
+  zones: [
+    { x:185, y:48, w:310, h:244, mult:0.6, label:"CONSOLE CORE 0.6x", col:"rgba(31,110,120,0.30)" },
+    { x:40, y:48, w:120, h:244, mult:1.3, label:"GALLERY 1.3x", col:"rgba(217,91,48,0.16)" }
+  ],
+  walls: [
+    { x:162, y:45, w:18, h:95 }, { x:162, y:200, w:18, h:95 },
+    { x:500, y:45, w:18, h:95 }, { x:500, y:200, w:18, h:95 }
+  ],
+  guards: [
+    { x1:245, y1:72, x2:435, y2:72, dur:5.2 },
+    { x1:435, y1:268, x2:245, y2:268, dur:5.8 }
+  ],
+  camera: { x:180, y:48, base:35 },
+  lasers: [ { x1:180, y1:140, x2:265, y2:200 }, { x1:180, y1:200, x2:265, y2:140 } ],
+  start: [56,170], goal: [340,272], exit: { x:36, y:170 },
+  bugs: [ [250,170], [430,170] ],
+  frameMain:"次期<br>配置表", frameSub:"警備<br>シフト表", frameMainPos:52, frameSubPos:76,
+  shutterDone:"配置表を確保。……なるほど、モノレールの終着駅で“鍵”を受け渡すつもりらしい",
+  shutterFramed:"いい構図だ。警備シフト表がはっきり写っている。モノレール護衛の巡回予測線をHUDへ送っておく",
+  shutterNext:"すぐに撤収しろ。最終便の発車まで、もう時間がない",
+  resultS:"完璧な盗聴網だ。向こうは自分が丸裸になったことにも気づかないだろう",
+  resultOther:"配置表は手に入ったが、連中が警戒態勢に入る。駅では一秒の無駄も許されないぞ"
+},
+m03: {
+  num:"03", name:"モノレール終着駅の取引", clock:"02:10", kind:"swap", par:150, limit:180,
+  resLabel:"RESONANCE: DEPARTURE BELL",
+  zones: [
+    { x:130, y:70, w:190, h:200, mult:1.3, label:"CAR A 1.3x", col:"rgba(217,91,48,0.16)" },
+    { x:355, y:70, w:190, h:200, mult:1.3, label:"CAR B 1.3x", col:"rgba(217,91,48,0.16)" },
+    { x:20, y:120, w:100, h:100, mult:0.6, label:"MAT 0.6x", col:"rgba(31,110,120,0.30)" }
+  ],
+  walls: [
+    { x:130, y:70, w:190, h:14 }, { x:130, y:256, w:190, h:14 },
+    { x:355, y:70, w:190, h:14 }, { x:355, y:256, w:190, h:14 }
+  ],
+  guards: [
+    { x1:225, y1:105, x2:225, y2:235, dur:4.6 },
+    { x1:450, y1:235, x2:450, y2:105, dur:4.9 }
+  ],
+  camera: { x:545, y:84, base:155 },
+  lasers: [],
+  start: [60,170], goal: [615,170], exit: { x:28, y:170 },
+  photoPoint: [480,225],
+  frameMain:"ダミー<br>鍵", frameSub:"別エージェント<br>の影", frameMainPos:50, frameSubPos:78,
+  shutterDone:"……連結部の窓、影が映っている。1枚、残しておいた",
+  shutterFramed:"……待て、今の写真の隅に別のエージェントの影がある。金庫室の警報リセット端末のコードヒント、裏回線から照合しておく",
+  shutterNext:"",
+  resultS:"発車時刻ぴったりだ。時計の針を合わせるみたいに綺麗だったな",
+  resultOther:"何とか車両を降りられたか。だが、本部の地下はここ以上に厳重だ"
+},
+m04: {
+  num:"04", name:"地下金庫室・ゼロモード", clock:"03:50", kind:"vault", par:200,
+  resLabel:"RESONANCE: COOLING PUMP",
+  zones: [
+    { x:430, y:55, w:205, h:230, mult:1.3, label:"VAULT 1.3x", col:"rgba(217,91,48,0.16)" },
+    { x:205, y:115, w:180, h:110, mult:0.6, label:"BUFFER 0.6x", col:"rgba(31,110,120,0.30)" }
+  ],
+  walls: [
+    { x:180, y:0, w:18, h:130 }, { x:180, y:210, w:18, h:130 },
+    { x:400, y:0, w:18, h:118 }, { x:400, y:222, w:18, h:118 }
+  ],
+  guards: [
+    { x1:295, y1:58, x2:295, y2:282, dur:5.4 },
+    { x1:470, y1:95, x2:605, y2:95, dur:4.4 },
+    { x1:605, y1:245, x2:470, y2:245, dur:4.4 }
+  ],
+  camera: { x:400, y:118, base:210 },
+  lasers: [ { x1:189, y1:130, x2:189, y2:210 }, { x1:409, y1:118, x2:409, y2:222 } ],
+  start: [56,170], goal: [545,170], exit: { x:60, y:58 },
+  photoPoint: [460,220],
+  drone: { cx:520, cy:170, rx:95, ry:105, period:11 },
+  frameMain:"マスター<br>テープ", frameSub:"換気ダクト<br>（開放）", frameMainPos:54, frameSubPos:80,
+  shutterDone:"テープとダクト、構図に収めた",
+  shutterFramed:"ダクトの開放状態まで記録した。完全な証拠だ",
+  shutterNext:"緊急リフトで戻れ。朝が来る前に終わらせるぞ",
+  resultS:"……目撃ゼロ、警報ゼロ。これがゼロモードだ。マスターテープは確かに回収した",
+  resultOther:"テープは回収できた。……だが、この夜の影はまだ残っている"
+}
 };
+let CURID = "m01";
+let CUR = MISSIONS.m01;
 const WORLD_W = 680, WORLD_H = 340;
 const ISO_S = 0.92, CX = 520, CY = 66;
 function w2s(x, y){ return [CX + (x - y) * ISO_S, CY + (x + y) * ISO_S * 0.5]; }
@@ -199,12 +320,13 @@ let save = null;
 try { save = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch(e){ save = null; }
 
 const G = {};
-function resetMission(){
+function resetMission(mid){
+  CURID = mid || "m01"; CUR = MISSIONS[CURID];
   G.t = 0; G.time = 0; G.over = false;
-  G.px = M1.start[0]; G.py = M1.start[1]; G.face = 0; G.moving = false; G.running = false;
+  G.px = CUR.start[0]; G.py = CUR.start[1]; G.face = 0; G.moving = false; G.running = false;
   G.noise = 0; G.floorMult = 1;
-  G.guards = M1.guards.map(g => ({ ...g, x:g.x1, y:g.y1, dir:1, wait:0, state:"patrol", det:0, tx:0, ty:0, face:Math.PI/2, loseT:0 }));
-  G.camAngle = M1.camera.base;
+  G.guards = CUR.guards.map(g => ({ ...g, x:g.x1, y:g.y1, dir:1, wait:0, state:"patrol", det:0, tx:0, ty:0, face:Math.PI/2, loseT:0 }));
+  G.camAngle = CUR.camera.base;
   G.camDet = 0;
   G.coins = 3; G.smokes = 2; G.smokeFx = [];
   G.coinFx = null;
@@ -213,9 +335,24 @@ function resetMission(){
   G.msg = ""; G.msgT = 0; G.speaker = "";
   G.flash = ""; G.flashT = 0;
   G.stepAcc = 0;
+  G.bugs = 0; G.bugDone = CUR.bugs ? CUR.bugs.map(()=>false) : [];
+  G.placing = 0; G.placeIdx = -1;
+  G.swapped = false; G.vaultOpen = false; G.tape = false;
+  G.timeLeft = CUR.limit || 0;
+  G.droneA = 0; G.droneDet = 0; G.droneX = 0; G.droneY = 0;
+  G.laserCd = 0;
+  G.vault = { cur:0, set:[false,false,false],
+    dials:[5+Math.floor(Math.random()*91), 5+Math.floor(Math.random()*91), 5+Math.floor(Math.random()*91)],
+    scopeT:[15+Math.floor(Math.random()*70), 15+Math.floor(Math.random()*70), 15+Math.floor(Math.random()*70)] };
   updateGadgetButtons();
-  say("ヴェルヴェット", "……木目調のパーティションに、やけに磨かれた大理石。歩く場所を選ばないと、靴音がチーフにまで届く", 6);
-  setTimeout(()=>{ if (mode === "play") say("チーフ", "絨毯の帯を使え。監視カメラは4秒周期で首を振る", 5); }, 6500);
+  const OPEN = {
+    m01: ["ヴェルヴェット", "……木目調のパーティションに、やけに磨かれた大理石。歩く場所を選ばないと、靴音がチーフにまで届く", "チーフ", "絨毯の帯を使え。監視カメラは4秒周期で首を振る"],
+    m02: ["ヴェルヴェット", "円形指令室……リールの回転が、ここの拍子ね", "チーフ", "コンソールの影を使え。交差レーザーはスモークで霞む"],
+    m03: ["ヴェルヴェット", "発車ベルが鳴るたび、駅がざわつく……", "チーフ", "180秒だ。ベルの共振にコインとシャッターを重ねろ"],
+    m04: ["ヴェルヴェット", "冷却ポンプの低周波……ドローンの耳は、これに重ねれば欺ける", "チーフ", "二重レーザーの先だ。スモークを惜しむな"]
+  }[CURID];
+  say(OPEN[0], OPEN[1], 6);
+  setTimeout(()=>{ if (mode === "play") say(OPEN[2], OPEN[3], 5); }, 6500);
 }
 function say(who, text, dur){ G.speaker = who; G.msg = text; G.msgT = dur || 4; }
 function flash(text){ G.flash = text; G.flashT = 1.4; }
@@ -257,18 +394,24 @@ function segSeg(x1,y1,x2,y2, x3,y3,x4,y4){
   return t>=0 && t<=1 && u>=0 && u<=1;
 }
 function segHitsWall(x1,y1,x2,y2){
-  for (const w of M1.walls){ if (segRect(x1,y1,x2,y2, w.x-2, w.y-2, w.w+4, w.h+4)) return true; }
+  for (const w of CUR.walls){ if (segRect(x1,y1,x2,y2, w.x-2, w.y-2, w.w+4, w.h+4)) return true; }
   return false;
+}
+function pointSegDist(px, py, x1, y1, x2, y2){
+  const dx = x2 - x1, dy = y2 - y1, l2 = dx*dx + dy*dy;
+  let t = l2 ? ((px - x1) * dx + (py - y1) * dy) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
 }
 function collide(nx, ny){
   if (nx < 14 || nx > WORLD_W-14 || ny < 14 || ny > WORLD_H-14) return true;
-  for (const w of M1.walls){
+  for (const w of CUR.walls){
     if (nx > w.x-11 && nx < w.x+w.w+11 && ny > w.y-11 && ny < w.y+w.h+11) return true;
   }
   return false;
 }
 function floorMultAt(x, y){
-  for (const z of M1.zones){ if (x>=z.x && x<=z.x+z.w && y>=z.y && y<=z.y+z.h) return z.mult; }
+  for (const z of CUR.zones){ if (x>=z.x && x<=z.x+z.w && y>=z.y && y<=z.y+z.h) return z.mult; }
   return 1;
 }
 function inSmoke(x, y){ return G.smokeFx.some(s => Math.hypot(x-s.x, y-s.y) < s.r); }
@@ -277,7 +420,7 @@ function angDiff(a, b){ let d = a - b; while (d > Math.PI) d -= Math.PI*2; while
 function noiseEvent(amount, x, y, kind){
   const judge = resonanceJudge(G.time);
   let eff = amount, masked = false;
-  if (kind === "coin" || kind === "shutter"){
+  if (kind === "coin" || kind === "shutter" || kind === "bug"){
     if (judge === "MASKED"){ eff = 0; masked = true; G.masked++; flash("MASKED"); SE.masked(); }
     else if (judge === "OOP"){ eff = amount * 1.25; flash("OUT-OF-PHASE"); SE.oop();
       if (kind === "shutter") say("チーフ", "今のシャッター、拍とズレてたぞ。次の拍を待て", 4);
@@ -306,7 +449,44 @@ function useSmoke(){
   tone(1200, 0, .3, "sine", .02, 300);
   updateGadgetButtons();
 }
-function nearGoal(){ return Math.hypot(G.px - M1.goal[0], G.py - M1.goal[1]) < 52; }
+function nearGoal(){ return Math.hypot(G.px - CUR.goal[0], G.py - CUR.goal[1]) < 52; }
+function nearPoint(pt, r){ return Math.hypot(G.px - pt[0], G.py - pt[1]) < (r || 52); }
+function nearPhoto(){
+  if (CUR.kind === "photo" || CUR.kind === "bug") return nearGoal();
+  return CUR.photoPoint ? nearPoint(CUR.photoPoint, 56) : false;
+}
+function cameraAction(){
+  if (mode !== "play") return;
+  if (CUR.kind === "photo" && !G.photo && nearGoal()) openFrame();
+  else if (CUR.kind === "bug" && !G.photo && nearGoal()) openFrame();
+  else if (CUR.kind === "swap" && G.swapped && !G.framed && nearPhoto()) openFrame();
+  else if (CUR.kind === "vault" && G.tape && !G.framed && nearPhoto()) openFrame();
+}
+function interact(){
+  if (mode !== "play") return;
+  if (CUR.kind === "swap" && !G.swapped && nearGoal()) doSwap();
+  else if (CUR.kind === "vault" && !G.vaultOpen && nearGoal()) openVault();
+  else if (CUR.kind === "vault" && G.vaultOpen && !G.tape && nearGoal()) takeTape();
+  else if ((CUR.kind === "photo" || CUR.kind === "bug") && !G.photo && nearGoal()) openFrame();
+}
+function doSwap(){
+  if (G.guards.some(g => canSee(g, G.px, G.py))){ say("ヴェルヴェット", "今は無理。護衛の視線がこちらを向いている", 3); return; }
+  G.swapped = true; G.photo = true;
+  say("二重スパイ", "……ん？ ポケットの重さが変わらないな。問題ない", 4);
+  setTimeout(()=>{ if (mode === "play") say("ヴェルヴェット", "（小声で）本命はすり替えた。発車ベルがちょうどいい幕引きだ", 4.5); }, 4200);
+  setTimeout(()=>{ if (mode === "play") say("チーフ", "連結部の窓で影を1枚残せ。それから改札を抜けろ", 4.5); }, 9000);
+}
+function takeTape(){
+  G.tape = true; G.photo = true;
+  say("ヴェルヴェット", "……カチリ。波形、一致。マスターテープを確保した", 4.5);
+  setTimeout(()=>{ if (mode === "play") say("チーフ", "緊急リフトの電源を入れた。警報だけは鳴らすなよ", 4.5); }, 4800);
+}
+function placeBug(){
+  if (mode !== "play" || CURID !== "m02" || G.placing > 0) return;
+  const i = CUR.bugs.findIndex((b, j)=> !G.bugDone[j] && Math.hypot(G.px - b[0], G.py - b[1]) < 48);
+  if (i < 0){ say("ヴェルヴェット", "設置ポイントが遠い。回線の影まで近づかないと", 3); return; }
+  G.placing = 1.0; G.placeIdx = i;
+}
 
 let lastTs = 0;
 function loop(ts){
@@ -368,7 +548,7 @@ function update(dt){
     guardMove(g, dt);
     if (Math.hypot(g.x - G.px, g.y - G.py) < 17 && g.state === "alert"){ failMission("警備員に確保されました"); return; }
   }
-  G.camAngle = M1.camera.base + Math.sin(G.time * (Math.PI * 2 / 4)) * 52;
+  G.camAngle = CUR.camera.base + Math.sin(G.time * (Math.PI * 2 / 4)) * 52;
   const camSees = canSeeCam(G.px, G.py);
   if (camSees){ G.camDet = Math.min(1, G.camDet + dt * 1.1); }
   else G.camDet = Math.max(0, G.camDet - dt * 0.5);
@@ -387,17 +567,65 @@ function update(dt){
       G.coinFx = null;
     }
   }
+  if (G.placing > 0){
+    G.placing -= dt;
+    if (G.placing <= 0 && G.placeIdx >= 0){
+      const b = CUR.bugs[G.placeIdx]; G.bugDone[G.placeIdx] = true; G.bugs++;
+      const masked = noiseEvent(25, b[0], b[1], "bug");
+      if (G.bugs === 1) say("ヴェルヴェット", "A回線、同期完了。……チーフ、聞こえる？", 4);
+      else say("チーフ", "クリアだ。第二シフトが30秒遅れている。内部の帳簿が噛み合っていないな", 5);
+      if (!masked && G.bugs >= 2) say("ヴェルヴェット", "2つ目、設置完了。残るは配置表だけ", 3.5);
+      G.placeIdx = -1;
+      updateGadgetButtons();
+    }
+  }
+  if (G.laserCd > 0) G.laserCd -= dt;
+  if (CUR.lasers && CUR.lasers.length && G.laserCd <= 0 && !inSmoke(G.px, G.py)){
+    for (const L of CUR.lasers){
+      if (pointSegDist(G.px, G.py, L.x1, L.y1, L.x2, L.y2) < 9){
+        G.laserCd = 3; G.alarms++; G.seen++; SE.alarm(); flash("LASER");
+        say("チーフ", "レーザーに触れた。警報が上がるぞ", 3.5);
+        for (const g of G.guards){ g.tx = G.px; g.ty = G.py; if (g.state === "patrol"){ g.state = "suspicious"; g.det = Math.max(g.det, 0.55); } }
+        break;
+      }
+    }
+  }
+  if (CUR.drone){
+    const D = CUR.drone;
+    G.droneA += dt * Math.PI * 2 / D.period;
+    G.droneX = D.cx + Math.cos(G.droneA) * D.rx; G.droneY = D.cy + Math.sin(G.droneA) * D.ry;
+    const dFace = Math.atan2(Math.cos(G.droneA) * D.ry, -Math.sin(G.droneA) * D.rx);
+    let dSees = false;
+    if (!inSmoke(G.px, G.py)){
+      const dd = Math.hypot(G.droneX - G.px, G.droneY - G.py);
+      if (dd < 120){
+        const a = Math.atan2(G.py - G.droneY, G.px - G.droneX);
+        if (Math.abs(angDiff(a, dFace)) < 0.5 && !segHitsWall(G.droneX, G.droneY, G.px, G.py)) dSees = true;
+      }
+    }
+    if (dSees) G.droneDet = Math.min(1, G.droneDet + dt * 0.9); else G.droneDet = Math.max(0, G.droneDet - dt * 0.5);
+    if (G.droneDet >= 1){
+      G.droneDet = 0; G.alarms++; G.seen++; SE.alarm();
+      say("チーフ", "ドローンに映った。警報が上がるぞ", 3.5);
+      for (const g of G.guards){ g.tx = G.px; g.ty = G.py; if (g.state === "patrol"){ g.state = "suspicious"; g.det = Math.max(g.det, 0.55); } }
+    }
+  }
+  if (CUR.limit){
+    G.timeLeft -= dt;
+    if (G.timeLeft <= 0){ failMission("発車時刻を過ぎた"); return; }
+  }
   G.smokeFx = G.smokeFx.filter(s => (s.t -= dt) > 0);
   if (keys["4"]){ keys["4"] = false; const a = G.face; throwCoin(G.px + Math.cos(a) * 120, G.py + Math.sin(a) * 120); }
   if (keys["3"]){ keys["3"] = false; useSmoke(); }
-  if (keys["1"] || keys["e"]){ keys["1"] = false; keys["e"] = false; if (nearGoal() && !G.photo) openFrame(); }
+  if (keys["1"]){ keys["1"] = false; cameraAction(); }
+  if (keys["e"]){ keys["e"] = false; interact(); }
   if (tapTarget){
     const tt = tapTarget; tapTarget = null;
     const wx = (tt.sx - CX) / ISO_S, wy = (tt.sy - CY) / (ISO_S * 0.5);
     const px2 = (wx + wy) / 2, py2 = (wy - wx) / 2;
     if (px2 > 0 && px2 < WORLD_W && py2 > 0 && py2 < WORLD_H) throwCoin(px2, py2);
   }
-  if (G.photo && Math.hypot(G.px - M1.exit.x, G.py - M1.exit.y) < 30){ clearMission(); }
+  if (G.photo && Math.hypot(G.px - CUR.exit.x, G.py - CUR.exit.y) < 30){ clearMission(); }
 }
 function canSee(g, x, y){
   if (inSmoke(x, y)) return false;
@@ -409,7 +637,7 @@ function canSee(g, x, y){
 }
 function canSeeCam(x, y){
   if (inSmoke(x, y)) return false;
-  const c = M1.camera, d = Math.hypot(c.x - x, c.y - y);
+  const c = CUR.camera, d = Math.hypot(c.x - x, c.y - y);
   if (d > 150) return false;
   const a = Math.atan2(y - c.y, x - c.x);
   if (Math.abs(angDiff(a, G.camAngle * Math.PI/180)) > 0.5) return false;
@@ -452,10 +680,10 @@ function clearMission(){
   if (G.over) return; G.over = true;
   SE.clear();
   let rank = "C";
-  if (G.seen === 0 && G.alarms === 0 && G.framed && G.time <= M1.par) rank = "S";
+  if (G.seen === 0 && G.alarms === 0 && G.framed && G.time <= CUR.par) rank = "S";
   else if (G.seen === 0 && G.alarms === 0) rank = "A";
   else if (G.alarms <= 1) rank = "B";
-  save = { missions: { ...(save && save.missions), m01: { rank: rank, framed: G.framed, time: Math.round(G.time) } } };
+  save = { missions: { ...(save && save.missions), [CURID]: { rank: rank, framed: G.framed, time: Math.round(G.time) } } };
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch(e){}
   showResult(true, "", rank);
 }
@@ -463,7 +691,9 @@ function fmtTime(s){ const m = Math.floor(s/60), ss = Math.floor(s%60); return m
 function showResult(cleared, why, rank){
   mode = "result";
   document.getElementById("result").classList.remove("hidden");
-  document.getElementById("resTitle").textContent = cleared ? "MISSION 01 — COMPLETE" : "MISSION FAILED";
+  const allFramed = ["m01","m02","m03","m04"].every(k => (save && save.missions && save.missions[k] && save.missions[k].framed) || (k === CURID && G.framed));
+  const trueEnd = cleared && CURID === "m04" && rank === "S" && allFramed;
+  document.getElementById("resTitle").textContent = cleared ? (trueEnd ? "TRUE ENDING — 00-MODE COMPLETE" : "MISSION " + CUR.num + " — COMPLETE") : "MISSION FAILED";
   document.getElementById("resRank").textContent = cleared ? rank : "—";
   document.getElementById("resFramed").classList.toggle("hidden", !(cleared && G.framed));
   document.getElementById("resTime").textContent = fmtTime(G.time);
@@ -471,9 +701,9 @@ function showResult(cleared, why, rank){
   document.getElementById("resAlarm").textContent = G.alarms;
   document.getElementById("resMasked").textContent = G.masked;
   document.getElementById("resLine").innerHTML = cleared
-    ? (rank === "S"
-        ? "<b>チーフ：</b>「見事だ。ラウンジのジャズに、お前の足音は一音も混ざらなかった」"
-        : "<b>チーフ：</b>「記録は回収できたが、向こうも気づいた。……次は針を赤域に入れるな」")
+    ? (trueEnd
+        ? "<b>チーフ：</b>「……目撃ゼロ、警報ゼロ、記録の構図もすべて完璧だ。00-MODE 完了。……それから、M01〜M03の影を照合した。俺たち以外にも、この夜を守っている奴がいるらしい」<br><b>ヴェルヴェット：</b>「（受話器を静かに置いて）……夜はまだ、こちらのものさ」"
+        : "<b>チーフ：</b>「" + (rank === "S" ? CUR.resultS : CUR.resultOther) + "」")
     : why + "。痕跡を残さず、やり直してください。";
   refreshTitle();
 }
@@ -481,30 +711,96 @@ function showResult(cleared, why, rank){
 const framePanel = document.getElementById("framePanel"), finder = document.getElementById("finder"),
       framePan = document.getElementById("framePan"), tagMain = document.getElementById("tagMain"), tagSub = document.getElementById("tagSub");
 const FINDER_W = 36;
+let FP = { main:56, sub:80 };
 function layoutFinder(){
   const left = Number(framePan.value) / 100 * (100 - FINDER_W);
   finder.style.left = left + "%"; finder.style.width = FINDER_W + "%";
   const inF = c => (c > left + 3 && c < left + FINDER_W - 3);
-  tagMain.classList.toggle("in", inF(56)); tagSub.classList.toggle("in", inF(80));
+  tagMain.classList.toggle("in", inF(FP.main)); tagSub.classList.toggle("in", inF(FP.sub));
 }
 framePan.addEventListener("input", layoutFinder);
-function openFrame(){ mode = "frame"; framePanel.classList.remove("hidden"); layoutFinder(); }
+function openFrame(){
+  FP = { main: CUR.frameMainPos, sub: CUR.frameSubPos };
+  tagMain.innerHTML = CUR.frameMain; tagSub.innerHTML = CUR.frameSub;
+  tagMain.style.left = CUR.frameMainPos + "%"; tagSub.style.left = CUR.frameSubPos + "%";
+  mode = "frame"; framePanel.classList.remove("hidden"); layoutFinder();
+}
 document.getElementById("btnFrameCancel").addEventListener("click", ()=>{ framePanel.classList.add("hidden"); mode = "play"; });
 document.getElementById("btnShutter").addEventListener("click", ()=>{
   const left = Number(framePan.value) / 100 * (100 - FINDER_W);
   const inF = c => (c > left + 3 && c < left + FINDER_W - 3);
-  if (!inF(56)){ say("ヴェルヴェット", "主対象が枠の外だ。構図を直す", 3); framePanel.classList.add("hidden"); mode = "play"; return; }
+  if (!inF(FP.main)){ say("ヴェルヴェット", "主対象が枠の外だ。構図を直す", 3); framePanel.classList.add("hidden"); mode = "play"; return; }
   SE.shutter();
   noiseEvent(20, G.px, G.py, "shutter");
-  G.photo = true; G.framed = inF(80);
+  const wasFramed = inF(FP.sub);
+  if (CUR.kind === "photo" || CUR.kind === "bug") G.photo = true;
+  if (wasFramed) G.framed = true;
   framePanel.classList.add("hidden"); mode = "play";
-  say("ヴェルヴェット", "ライターの火、点火。……撮影完了。ケースは1ミリも動かしていない", 4.5);
-  setTimeout(()=>{ if (mode === "play" && G.framed) say("チーフ", "……枠の端、バーの奥に二重帳簿の控室が写っている。よく拾ったな。次の中央通信センターで、下層の盗聴ポイントが1つ絞れるぞ", 6); }, 4800);
-  setTimeout(()=>{ if (mode === "play") say("チーフ", "バルコニーの柵を越えろ。迎えのボートがエンジンを切って待っている", 5); }, G.framed ? 11500 : 5500);
+  say("ヴェルヴェット", CUR.shutterDone, 4.5);
+  if (wasFramed) setTimeout(()=>{ if (mode === "play") say("チーフ", CUR.shutterFramed, 6); }, 4800);
+  if (CUR.shutterNext) setTimeout(()=>{ if (mode === "play") say("チーフ", CUR.shutterNext, 5); }, wasFramed ? 11500 : 5500);
 });
 
+const vaultPanel = document.getElementById("vaultPanel");
+function tensionLabel(v){
+  const d = Math.abs(v - G.vault.dials[G.vault.cur]);
+  return d <= 10 ? "HOT" : (d <= 25 ? "WARM" : "LOW");
+}
+function refreshVault(){
+  const cur = G.vault.cur;
+  document.getElementById("vdStageLabel").textContent = Math.min(3, cur + 1) + " / 3";
+  const v = Number(document.getElementById("vdial").value);
+  document.getElementById("vdTension").textContent = tensionLabel(v);
+  const hinted = save && save.missions && save.missions.m03 && save.missions.m03.framed;
+  document.getElementById("vdHint").textContent = hinted && cur < 3
+    ? "裏回線ヒント：ダイヤル" + (cur + 1) + "つ目は " + Math.floor(G.vault.dials[cur] / 10) + "x 付近" : "";
+}
+function openVault(){
+  document.getElementById("vaultDialStage").classList.remove("hidden");
+  document.getElementById("vaultScopeStage").classList.add("hidden");
+  vaultPanel.classList.remove("hidden"); mode = "vault"; refreshVault();
+}
+function dialSet(){
+  const v = Number(document.getElementById("vdial").value);
+  if (Math.abs(v - G.vault.dials[G.vault.cur]) <= 2){
+    SE.masked(); G.vault.set[G.vault.cur] = true; G.vault.cur++;
+    if (G.vault.cur >= 3){
+      document.getElementById("vaultDialStage").classList.add("hidden");
+      document.getElementById("vaultScopeStage").classList.remove("hidden");
+      refreshScope();
+    } else refreshVault();
+  } else {
+    flash("MISS"); SE.oop();
+    noiseEvent(20, G.px, G.py, "dial");
+    refreshVault();
+  }
+}
+function scopeMatchPct(){
+  let sum = 0;
+  for (let i = 0; i < 3; i++) sum += Math.abs(Number(document.getElementById("vs" + i).value) - G.vault.scopeT[i]);
+  return Math.max(0, Math.round(100 - sum / 3));
+}
+function refreshScope(){
+  const pct = scopeMatchPct();
+  document.getElementById("vsMatch").textContent = pct + "%";
+  document.getElementById("btnScopeUnlock").disabled = pct < 96;
+}
+function unlockVault(){
+  if (scopeMatchPct() < 96) return;
+  G.vaultOpen = true;
+  vaultPanel.classList.add("hidden"); mode = "play";
+  SE.clear();
+  say("チーフ", "ロック解除。マスターテープを回収しろ", 4);
+}
+document.getElementById("vdial").addEventListener("input", refreshVault);
+document.getElementById("btnDialSet").addEventListener("click", dialSet);
+["vs0","vs1","vs2"].forEach(id => document.getElementById(id).addEventListener("input", refreshScope));
+document.getElementById("btnScopeUnlock").addEventListener("click", unlockVault);
+document.getElementById("btnVaultCancel").addEventListener("click", ()=>{ vaultPanel.classList.add("hidden"); mode = "play"; });
+document.getElementById("btnVaultCancel2").addEventListener("click", ()=>{ vaultPanel.classList.add("hidden"); mode = "play"; });
+
 const IMG = {};
-["velvet","velvet-crouch","guard","diplomat","camera","briefcase","prop-sofa","prop-table","prop-armchair","prop-partition","prop-bar-counter","prop-plant","prop-lamp","gadget-coin"].forEach(n => { const i = new Image(); i.src = "assets/" + n + ".png"; IMG[n] = i; });
+["velvet","velvet-crouch","guard","diplomat","camera","briefcase","prop-sofa","prop-table","prop-armchair","prop-partition","prop-bar-counter","prop-plant","prop-lamp","gadget-coin","console","monorail-cart","double-spy","vault-door","drone","master-tape","roster","laser-emitter"].forEach(n => { const i = new Image(); i.src = "assets/" + n + ".png"; IMG[n] = i; });
 function spr(name, x, y, h, flip, bob){
   const im = IMG[name];
   if (!im || !im.complete || !im.naturalWidth) return false;
@@ -514,6 +810,11 @@ function spr(name, x, y, h, flip, bob){
   ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
   return true;
 }
+const DECOR_BY = {
+  m02: [ { n:"console", x:340, y:170, h:118 } ],
+  m03: [ { n:"monorail-cart", x:338, y:312, h:92 }, { n:"double-spy", x:615, y:170, h:98 } ],
+  m04: []
+};
 const DECOR = [
   { n:"prop-sofa", x:150, y:88, h:86 }, { n:"prop-table", x:352, y:204, h:64 },
   { n:"prop-armchair", x:382, y:88, h:74 }, { n:"prop-partition", x:478, y:206, h:96 },
@@ -534,26 +835,67 @@ function isoPoly(pts, fill, stroke){
 }
 function drawFloor(){
   isoPoly([[0,0],[WORLD_W,0],[WORLD_W,WORLD_H],[0,WORLD_H]], "#33302B", "#F2EBE0");
-  for (const z of M1.zones){ isoPoly([[z.x,z.y],[z.x+z.w,z.y],[z.x+z.w,z.y+z.h],[z.x,z.y+z.h]], z.col, "rgba(242,235,224,.35)");
+  for (const z of CUR.zones){ isoPoly([[z.x,z.y],[z.x+z.w,z.y],[z.x+z.w,z.y+z.h],[z.x,z.y+z.h]], z.col, "rgba(242,235,224,.35)");
     const s = w2s(z.x + 8, z.y + 16); ctx.fillStyle = "rgba(242,235,224,.55)"; ctx.font = "700 11px sans-serif"; ctx.fillText(z.label, s[0], s[1]); }
-  const es = w2s(M1.exit.x, M1.exit.y);
+  const es = w2s(CUR.exit.x, CUR.exit.y);
   ctx.beginPath(); ctx.arc(es[0], es[1] - 6, G.photo ? 13 : 9, 0, Math.PI*2);
   ctx.fillStyle = G.photo ? "#E0A526" : "rgba(242,235,224,.3)"; ctx.fill();
   ctx.fillStyle = "#2B2A29"; ctx.font = "900 9px sans-serif"; ctx.textAlign = "center"; ctx.fillText("EXIT", es[0], es[1] - 3); ctx.textAlign = "left";
-  const gs = w2s(M1.goal[0], M1.goal[1]);
+  const gs = w2s(CUR.goal[0], CUR.goal[1]);
   ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(gs[0], gs[1] + 4, 20, 8, 0, 0, Math.PI*2); ctx.fill();
-  if (!spr("briefcase", M1.goal[0], M1.goal[1], 46, false)){
-    ctx.fillStyle = G.photo ? "#6b6156" : "#8a6d3b"; ctx.fillRect(gs[0] - 17, gs[1] - 16, 34, 20);
-    ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2; ctx.strokeRect(gs[0] - 17, gs[1] - 16, 34, 20);
-    ctx.fillStyle = "#E0A526"; ctx.fillRect(gs[0] - 3, gs[1] - 17, 6, 6);
+  if (CURID === "m01"){
+    if (!spr("briefcase", CUR.goal[0], CUR.goal[1], 46, false)){
+      ctx.fillStyle = G.photo ? "#6b6156" : "#8a6d3b"; ctx.fillRect(gs[0] - 17, gs[1] - 16, 34, 20);
+      ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2; ctx.strokeRect(gs[0] - 17, gs[1] - 16, 34, 20);
+      ctx.fillStyle = "#E0A526"; ctx.fillRect(gs[0] - 3, gs[1] - 17, 6, 6);
+    }
+    if (!G.photo){ ctx.fillStyle = "#F2EBE0"; ctx.font = "700 10px sans-serif"; ctx.fillText("BRIEFCASE", gs[0] - 26, gs[1] - 24); }
+  } else if (CURID === "m02"){
+    if (!spr("roster", CUR.goal[0], CUR.goal[1], 44, false)){
+      ctx.fillStyle = G.photo ? "#6b6156" : "#F2EBE0"; ctx.fillRect(gs[0] - 13, gs[1] - 20, 26, 32);
+      ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2; ctx.strokeRect(gs[0] - 13, gs[1] - 20, 26, 32);
+      ctx.strokeStyle = "rgba(43,42,41,.5)"; ctx.lineWidth = 1;
+      for (let i = 0; i < 4; i++){ ctx.beginPath(); ctx.moveTo(gs[0] - 9, gs[1] - 12 + i * 7); ctx.lineTo(gs[0] + 9, gs[1] - 12 + i * 7); ctx.stroke(); }
+    }
+    if (!G.photo){ ctx.fillStyle = "#F2EBE0"; ctx.font = "700 10px sans-serif"; ctx.fillText("ROSTER", gs[0] - 20, gs[1] - 28); }
+  } else if (CURID === "m04"){
+    if (!spr("vault-door", CUR.goal[0], CUR.goal[1], 128, false)){
+      ctx.fillStyle = "#8b8b84"; ctx.beginPath(); ctx.arc(gs[0], gs[1] - 40, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2; ctx.stroke();
+    }
+    if (G.vaultOpen && !G.tape){
+      if (!spr("master-tape", CUR.goal[0], CUR.goal[1] + 26, 40, false)){
+        ctx.fillStyle = "#E0A526"; ctx.beginPath(); ctx.arc(gs[0], gs[1] + 22, 10, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = "#F2EBE0"; ctx.font = "700 10px sans-serif"; ctx.fillText("MASTER TAPE", gs[0] - 30, gs[1] + 48);
+    }
   }
-  if (!G.photo){ ctx.fillStyle = "#F2EBE0"; ctx.font = "700 10px sans-serif"; ctx.fillText("BRIEFCASE", gs[0] - 26, gs[1] - 24); }
-  const walls = [...M1.walls].sort((a,b)=> (a.x+a.y) - (b.x+b.y));
+  if (CURID === "m03" && save && save.missions && save.missions.m02 && save.missions.m02.framed){
+    ctx.strokeStyle = "rgba(224,165,38,.45)"; ctx.lineWidth = 2; ctx.setLineDash([7, 6]);
+    for (const g of CUR.guards){
+      const a = w2s(g.x1, g.y1), b = w2s(g.x2, g.y2);
+      ctx.beginPath(); ctx.moveTo(a[0], a[1] - 8); ctx.lineTo(b[0], b[1] - 8); ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  const walls = [...CUR.walls].sort((a,b)=> (a.x+a.y) - (b.x+b.y));
   for (const w of walls) drawWall(w);
   const lim = IMG["prop-lamp"];
-  if (lim && lim.complete && lim.naturalWidth){
+  if (CURID === "m01" && lim && lim.complete && lim.naturalWidth){
     const ls = w2s(250, 18), lw = 26, lh = lw * lim.naturalHeight / lim.naturalWidth;
     ctx.drawImage(lim, ls[0] - lw / 2, ls[1] - 58, lw, lh);
+  }
+  if (CUR.lasers){
+    for (const L of CUR.lasers){
+      const a = w2s(L.x1, L.y1), b = w2s(L.x2, L.y2);
+      ctx.strokeStyle = "rgba(217,91,48,.28)"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1] - 16); ctx.lineTo(b[0], b[1] - 16); ctx.stroke();
+      ctx.strokeStyle = "#ff5a3c"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1] - 16); ctx.lineTo(b[0], b[1] - 16); ctx.stroke();
+      if (!spr("laser-emitter", L.x1, L.y1, 24, false)){
+        ctx.fillStyle = "#1F6E78"; ctx.fillRect(a[0] - 5, a[1] - 26, 10, 12);
+      }
+    }
   }
 }
 function drawWall(w){
@@ -591,12 +933,12 @@ function drawPerson(x, y, opts){
 function drawEntities(){
   const items = [];
   for (const g of G.guards) items.push({ k:"g", o:g, s:g.x + g.y });
-  for (const d of DECOR) items.push({ k:"img", o:d, s:d.x + d.y });
+  for (const d of (CURID === "m01" ? DECOR : (DECOR_BY[CURID] || []))) items.push({ k:"img", o:d, s:d.x + d.y });
   items.push({ k:"p", o:null, s:G.px + G.py });
-  items.push({ k:"cam", o:null, s:M1.camera.x + M1.camera.y - 40 });
+  items.push({ k:"cam", o:null, s:CUR.camera.x + CUR.camera.y - 40 });
   items.sort((a,b)=> a.s - b.s);
   for (const g of G.guards) cone(g.x, g.y, g.face, 128, 0.62, g.state === "alert" ? "rgba(217,91,48,.30)" : "rgba(224,165,38,.20)");
-  cone(M1.camera.x, M1.camera.y, G.camAngle * Math.PI/180, 150, 0.5, "rgba(217,91,48,.28)");
+  cone(CUR.camera.x, CUR.camera.y, G.camAngle * Math.PI/180, 150, 0.5, "rgba(217,91,48,.28)");
   for (const it of items){
     if (it.k === "img"){ spr(it.o.n, it.o.x, it.o.y, it.o.h, false); }
     else if (it.k === "g"){
@@ -613,8 +955,8 @@ function drawEntities(){
         ctx.fillText(g.state === "alert" ? "!" : "?", sx, sy - 60); ctx.textAlign = "left";
       }
     } else if (it.k === "cam"){
-      const s = w2s(M1.camera.x, M1.camera.y), sx = s[0], sy = s[1];
-      const okc = spr("camera", M1.camera.x, M1.camera.y + 6, 64, Math.cos(G.camAngle * Math.PI / 180) < 0);
+      const s = w2s(CUR.camera.x, CUR.camera.y), sx = s[0], sy = s[1];
+      const okc = spr("camera", CUR.camera.x, CUR.camera.y + 6, 64, Math.cos(G.camAngle * Math.PI / 180) < 0);
       if (!okc){
         ctx.fillStyle = "#B8B8B2"; ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2;
         ctx.fillRect(sx - 10, sy - 66, 20, 12); ctx.strokeRect(sx - 10, sy - 66, 20, 12);
@@ -627,6 +969,34 @@ function drawEntities(){
       const bob = G.moving ? Math.abs(Math.sin(G.time * 9)) * 3 : 0;
       const okp = G.moving ? spr("velvet", G.px, G.py, 100, flipP, bob) : spr("velvet-crouch", G.px, G.py, 88, flipP, 0);
       if (!okp) drawPerson(G.px, G.py, { body:"#1d1c1b", skin:"#d9b48f", glasses:true });
+    }
+  }
+  if (CURID === "m02" && CUR.bugs){
+    CUR.bugs.forEach((b, j)=>{
+      const bp = w2s(b[0], b[1]);
+      if (G.bugDone[j]){
+        ctx.fillStyle = "#1F6E78"; ctx.beginPath(); ctx.arc(bp[0], bp[1] - 10, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#F2EBE0"; ctx.font = "900 10px sans-serif"; ctx.textAlign = "center"; ctx.fillText("✓", bp[0], bp[1] - 6); ctx.textAlign = "left";
+      } else if ((save && save.missions && save.missions.m01 && save.missions.m01.framed) || Math.hypot(G.px - b[0], G.py - b[1]) < 100 || G.placing > 0 && G.placeIdx === j){
+        ctx.strokeStyle = "#E0A526"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(bp[0], bp[1] - 10, 9 + Math.sin(G.time * 4) * 2, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = "#E0A526"; ctx.font = "700 9px sans-serif"; ctx.textAlign = "center"; ctx.fillText("BUG", bp[0], bp[1] - 24); ctx.textAlign = "left";
+        if (G.placing > 0 && G.placeIdx === j){ ctx.fillStyle = "#F2EBE0"; ctx.fillRect(bp[0] - 14, bp[1] - 34, 28 * (1 - G.placing), 4); }
+      }
+    });
+  }
+  if (CUR.drone){
+    const dFace = Math.atan2(Math.cos(G.droneA) * CUR.drone.ry, -Math.sin(G.droneA) * CUR.drone.rx);
+    cone(G.droneX, G.droneY, dFace, 120, 0.5, G.droneDet > 0.5 ? "rgba(217,91,48,.32)" : "rgba(224,165,38,.18)");
+    if (!spr("drone", G.droneX, G.droneY, 50, false)){
+      const dp = w2s(G.droneX, G.droneY);
+      ctx.fillStyle = "#B8B8B2"; ctx.beginPath(); ctx.arc(dp[0], dp[1] - 26, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2; ctx.stroke();
+    }
+    if (G.droneDet > 0.04){
+      const dp = w2s(G.droneX, G.droneY);
+      ctx.fillStyle = "rgba(20,19,18,.7)"; ctx.fillRect(dp[0] - 16, dp[1] - 62, 32, 6);
+      ctx.fillStyle = "#D95B30"; ctx.fillRect(dp[0] - 15, dp[1] - 61, 30 * G.droneDet, 4);
     }
   }
   for (const s of G.smokeFx){
@@ -643,10 +1013,17 @@ function drawEntities(){
     else { ctx.fillStyle = "#E0A526"; ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 1.5;
       ctx.beginPath(); ctx.arc(p[0], p[1] - 14 - Math.sin(k * Math.PI) * 26, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
   }
-  if (!G.photo && nearGoal()){
-    const g2 = w2s(M1.goal[0], M1.goal[1]);
+  let prompt = "", promptAt = CUR.goal;
+  if ((CUR.kind === "photo" || CUR.kind === "bug") && !G.photo && nearGoal()) prompt = "E / カメラボタン：撮影";
+  else if (CUR.kind === "swap" && !G.swapped && nearGoal()) prompt = "E：ダミー鍵をすり替え";
+  else if (CUR.kind === "vault" && !G.vaultOpen && nearGoal()) prompt = "E：複合ロック解除";
+  else if (CUR.kind === "vault" && G.vaultOpen && !G.tape && nearGoal()) prompt = "E：マスターテープ回収";
+  else if (CUR.kind === "swap" && G.swapped && !G.framed && nearPhoto()){ prompt = "カメラボタン：影を撮影"; promptAt = CUR.photoPoint; }
+  else if (CUR.kind === "vault" && G.tape && !G.framed && nearPhoto()){ prompt = "カメラボタン：ダクトを撮影"; promptAt = CUR.photoPoint; }
+  if (prompt){
+    const g2 = w2s(promptAt[0], promptAt[1]);
     ctx.fillStyle = "#E0A526"; ctx.font = "700 12px sans-serif"; ctx.textAlign = "center";
-    ctx.fillText("E / カメラボタン：撮影", g2[0], g2[1] - 44); ctx.textAlign = "left";
+    ctx.fillText(prompt, g2[0], g2[1] - 44); ctx.textAlign = "left";
   }
 }
 function drawHUD(){
@@ -654,7 +1031,7 @@ function drawHUD(){
   ctx.fillStyle = "rgba(27,26,25,.88)"; ctx.strokeStyle = "rgba(242,235,224,.5)"; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.roundRect(px, py, pw, ph, 10); ctx.fill(); ctx.stroke();
   ctx.fillStyle = "#F2EBE0"; ctx.font = "900 11px sans-serif"; ctx.fillText("NOISE LEVEL", px + 12, py + 20);
-  ctx.fillStyle = "#E0A526"; ctx.font = "700 10px sans-serif"; ctx.fillText("RESONANCE: JAZZ BASS 2&4", px + 118, py + 20);
+  ctx.fillStyle = "#E0A526"; ctx.font = "700 10px sans-serif"; ctx.fillText(CUR.resLabel, px + 118, py + 20);
   const mx = px + 12, mw = pw - 24, my = py + 34, mh = 16;
   ctx.fillStyle = "#141312"; ctx.fillRect(mx, my, mw, mh);
   const p = beatPhase(G.time);
@@ -673,12 +1050,17 @@ function drawHUD(){
   ctx.fillStyle = "#F2EBE0"; ctx.font = "700 10px sans-serif";
   ctx.fillText("FLOOR ×" + G.floorMult.toFixed(1), mx, ny + 26);
   ctx.fillText(G.running ? "RUN" : (G.moving ? "WALK" : "STILL"), mx + 76, ny + 26);
-  if (G.photo) { ctx.fillStyle = "#E0A526"; ctx.fillText("FILM ✓ → EXIT", mx + 128, ny + 26); }
+  ctx.fillStyle = "#E0A526";
+  if (CUR.kind === "photo") ctx.fillText(G.photo ? "FILM ✓ → EXIT" : "FILM: 未撮影", mx + 128, ny + 26);
+  else if (CUR.kind === "bug") ctx.fillText("BUG " + G.bugs + "/2" + (G.photo ? " DOC ✓ → EXIT" : ""), mx + 128, ny + 26);
+  else if (CUR.kind === "swap") ctx.fillText(G.swapped ? "KEY ✓ → GATE" : "KEY: 未すり替え", mx + 128, ny + 26);
+  else if (CUR.kind === "vault") ctx.fillText(G.tape ? "TAPE ✓ → LIFT" : (G.vaultOpen ? "TAPE: 回収せよ" : "LOCK: 複合ロック"), mx + 128, ny + 26);
   ctx.fillStyle = "rgba(27,26,25,.88)"; ctx.beginPath(); ctx.roundRect(W - 196, 12, 182, 64, 10); ctx.fill(); ctx.stroke();
   ctx.fillStyle = "#F2EBE0"; ctx.font = "900 12px sans-serif";
-  ctx.fillText("MISSION 01", W - 184, 34);
+  ctx.fillText("MISSION " + CUR.num, W - 184, 34);
   ctx.font = "700 12px sans-serif";
-  ctx.fillText("TIME " + fmtTime(G.time) + " / PAR " + fmtTime(M1.par), W - 184, 54);
+  if (CUR.limit){ ctx.fillStyle = G.timeLeft < 30 ? "#D95B30" : "#F2EBE0"; ctx.fillText("LIMIT " + fmtTime(Math.max(0, G.timeLeft)) + " / 3:00", W - 184, 54); ctx.fillStyle = "#F2EBE0"; }
+  else ctx.fillText("TIME " + fmtTime(G.time) + " / PAR " + fmtTime(CUR.par), W - 184, 54);
   ctx.fillStyle = G.alarms ? "#D95B30" : "#9fd4da";
   ctx.fillText("ALERT " + G.alarms + "   SEEN " + G.seen, W - 184, 70);
   if (G.flashT > 0){
@@ -694,7 +1076,7 @@ function drawHUD(){
     wrapText(G.msg, 28, H - 30, W - 56, 17);
   }
   ctx.fillStyle = "rgba(242,235,224,.5)"; ctx.font = "11px sans-serif";
-  ctx.fillText("WASD/矢印：移動（スティック） Shift：走行  1/E：カメラ  3：スモーク  4：コイン（向いた先） 画面タップ：コイン投擲先", 14, H - 6);
+  ctx.fillText("WASD/矢印：移動 Shift：走行  1：カメラ  E：実行  3：スモーク  4：コイン 画面タップ：コイン投擲先", 14, H - 6);
 }
 function wrapText(text, x, y, maxW, lh){
   const chars = text.split(""); let line = "", yy = y;
@@ -706,15 +1088,80 @@ function wrapText(text, x, y, maxW, lh){
 }
 
 function refreshTitle(){
-  const has = !!(save && save.missions && save.missions.m01);
-  document.getElementById("btnContinue").classList.toggle("hidden", !has);
-  document.getElementById("clearedBadge").textContent = has
-    ? "MISSION 01 記録 — RANK " + save.missions.m01.rank + (save.missions.m01.framed ? " / FRAMED" : "") : "";
+  const ms = save && save.missions ? save.missions : {};
+  const any = ["m01","m02","m03","m04"].some(k => ms[k]);
+  document.getElementById("btnContinue").classList.toggle("hidden", !any);
+  document.getElementById("clearedBadge").textContent = any
+    ? ["m01","m02","m03","m04"].map((k, i)=> ms[k] ? "M0" + (i + 1) + " RANK " + ms[k].rank + (ms[k].framed ? "/FRAMED" : "") : "M0" + (i + 1) + " —").join("　") : "";
 }
-function startMission(){
+const BRIEFS = {
+  m01: { lines: [
+    ["チーフ", "「グラスの音に紛れろ、ヴェルヴェット。今夜のレセプションに、次の条約案を運ぶ外交官が混ざっている」", 0],
+    ["ヴェルヴェット", "「ブリーフケースの中身だけね。持ち出さずに、フィルムに焼き付ければいい」", 1],
+    ["チーフ", "「そうだ。最初の記録はシャッター音すら残すな。フロアのベースライン、2拍と4拍に重ねれば環境音へ溶ける」", 0],
+    ["ヴェルヴェット", "「了解。VUの針はアイボリーの枠内、音はジャズの裏拍に収めておく」", 1]],
+    hint: "目標：ブリーフケース（右端）を無音撮影し、バルコニー（左上）へ脱出せよ。絨毯は静か（0.6倍）、大理石は響く（1.3倍）。走ると NOISE が上がる。コインとシャッターは、VU のマスタード帯（拍）に重ねると MASKED になる。" },
+  m02: { lines: [
+    ["チーフ", "「大使館のフィルムに、妙な数字のズレがあった。中央通信センターで二重帳簿が作られている可能性がある」", 0],
+    ["ヴェルヴェット", "「表の回線と裏の回線、両方につないで聞けばいいわけね」", 1],
+    ["チーフ", "「2層構造の円形指令室だ。リールの同期パルスが鳴る瞬間に動け。それと、壁の警備シフト表を構図に収められれば、次の駅が楽になる」", 0]],
+    hint: "目標：盗聴器×2を回線ポイント（BUG）に設置し、配置表（下層中央）を撮影・奪取して入口へ戻れ。設置には1秒かかる。交差レーザーはスモークで霞む。設置音とシャッターは拍に重ねると MASKED。" },
+  m03: { lines: [
+    ["チーフ", "「発車ベルが鳴るたびに、駅全体のノイズが跳ね上がる。その共振にコインとダッシュを重ねろ」", 0],
+    ["ヴェルヴェット", "「ホームが狭いぶん、護衛とすれ違う回数が増えそうね」", 1],
+    ["チーフ", "「正面からぶつかるな。車両の連結部で本命の鍵をすり替えろ。もし誰かの影が映っていたら……1枚残しておけ」", 0]],
+    hint: "制限時間180秒。二重スパイ（右端）に近づき、護衛に見られていない瞬間に実行（E）ですり替えよ。その後、連結部の窓（右下）で影を撮影すると FRAMED。改札（左端）から離脱せよ。" },
+  m04: { lines: [
+    ["チーフ", "「これが最後の夜だ、ヴェルヴェット。二重帳簿のマスターテープを回収すれば、この都市の均衡は保たれる」", 0],
+    ["ヴェルヴェット", "「金庫の扉はアナログの複合ロックだったかしら」", 1],
+    ["チーフ", "「3桁のダイヤルと、波形を合わせるオシロスコープだ。冷却ポンプの低周波に合わせて回せば、ドローンの聴覚は欺ける」", 0],
+    ["ヴェルヴェット", "「ええ。朝が来る前に、静かに終わらせるわ」", 1]],
+    hint: "目標：金庫扉（右端）で実行（E）し、複合ロック（ダイヤル3桁＋波形一致96%）を解除。マスターテープを回収し、左上の緊急リフトへ帰還せよ。二重レーザーとドローンのスポットライトに注意。" }
+};
+function fillBriefing(id){
+  const B = BRIEFS[id], M = MISSIONS[id];
+  document.getElementById("briefH2").textContent = "MISSION " + M.num + " // " + M.clock;
+  document.getElementById("briefH3").textContent = M.name;
+  let lines = B.lines.slice();
+  if (id === "m02" && save && save.missions && save.missions.m01 && save.missions.m01.framed)
+    lines.push(["チーフ", "「大使館の控室のおかげで、下層の盗聴ポイント1つは開始時から位置特定済みだ」", 0]);
+  if (id === "m03" && save && save.missions && save.missions.m02 && save.missions.m02.framed)
+    lines.push(["チーフ", "「シフト表のおかげで、護衛ペアの巡回予測線をHUDへ送っておいた」", 0]);
+  if (id === "m04" && save && save.missions && save.missions.m03 && save.missions.m03.framed)
+    lines.push(["チーフ", "「裏回線から照合した。警報リセット端末のコードヒントは、ロック解除の画面に出しておく」", 0]);
+  document.getElementById("briefLines").innerHTML = lines.map(l =>
+    '<p class="line' + (l[2] ? " agent" : "") + '"><b>' + l[0] + '：</b>' + l[1] + "</p>").join("");
+  document.getElementById("briefHint").textContent = B.hint;
+}
+function unlocked(id){
+  const order = ["m01","m02","m03","m04"], i = order.indexOf(id);
+  if (i <= 0) return true;
+  return !!(save && save.missions && save.missions[order[i - 1]]);
+}
+function openMissionSelect(){
   document.getElementById("title").classList.add("hidden");
   document.getElementById("result").classList.add("hidden");
-  resetMission();
+  const list = document.getElementById("missionList");
+  list.innerHTML = "";
+  for (const id of ["m01","m02","m03","m04"]){
+    const M = MISSIONS[id], rec = save && save.missions ? save.missions[id] : null, un = unlocked(id);
+    const row = document.createElement("div"); row.className = "mrow";
+    row.innerHTML = '<div><div class="mt">MISSION ' + M.num + "　" + M.name + '</div><div class="ms">' +
+      (rec ? "RANK " + rec.rank + (rec.framed ? " / FRAMED" : "") + " / " + fmtTime(rec.time) : (un ? "未クリア" : "未解放（前ミッションのクリアが必要）")) + "</div></div>";
+    const btn = document.createElement("button"); btn.className = "mbtn" + (un ? " primary" : "");
+    btn.textContent = un ? "潜入" : "LOCKED"; btn.disabled = !un;
+    btn.addEventListener("click", ()=>{ ensureAudio(); startMission(id); });
+    row.appendChild(btn); list.appendChild(row);
+  }
+  document.getElementById("missionPanel").classList.remove("hidden");
+  mode = "select";
+}
+function startMission(id){
+  document.getElementById("title").classList.add("hidden");
+  document.getElementById("result").classList.add("hidden");
+  document.getElementById("missionPanel").classList.add("hidden");
+  resetMission(id || CURID);
+  fillBriefing(CURID);
   document.getElementById("briefing").classList.remove("hidden");
   mode = "brief";
 }
@@ -725,28 +1172,39 @@ document.getElementById("btnStart").addEventListener("click", ()=>{
 });
 document.getElementById("btnNew").addEventListener("click", ()=>{
   ensureAudio();
-  if (save && save.missions && save.missions.m01){
+  if (save && save.missions && Object.keys(save.missions).length){
     let ok = true;
     for (let i = 1; i <= 3 && ok; i++) ok = confirm("記録があります。「はじめから」は記録を消します。よろしいですか？（確認 " + i + "/3）");
     if (!ok) return;
     save = null; try { localStorage.removeItem(SAVE_KEY); } catch(e){}
+    refreshTitle();
   }
-  startMission();
+  openMissionSelect();
 });
-document.getElementById("btnContinue").addEventListener("click", ()=>{ ensureAudio(); startMission(); });
-document.getElementById("btnRetry").addEventListener("click", startMission);
+document.getElementById("btnContinue").addEventListener("click", ()=>{ ensureAudio(); openMissionSelect(); });
+document.getElementById("btnRetry").addEventListener("click", ()=> startMission(CURID));
+document.getElementById("btnMissionBack").addEventListener("click", ()=>{
+  document.getElementById("missionPanel").classList.add("hidden");
+  document.getElementById("title").classList.remove("hidden");
+  mode = "title"; refreshTitle();
+});
 document.getElementById("btnToTitle").addEventListener("click", ()=>{
   document.getElementById("result").classList.add("hidden");
   document.getElementById("title").classList.remove("hidden");
   mode = "title"; refreshTitle();
 });
 function updateGadgetButtons(){
-  document.getElementById("gCoin").innerHTML = "コイン ×" + (G.coins ?? 3) + "<small>DECOY COIN</small>";
-  document.getElementById("gSmoke").innerHTML = "スモーク ×" + (G.smokes ?? 2) + "<small>SMOKE</small>";
+  document.getElementById("gCoin").innerHTML = '<img src="assets/gadget-coin.png" alt="">コイン ×' + (G.coins ?? 3) + "<small>DECOY COIN</small>";
+  document.getElementById("gSmoke").innerHTML = '<img src="assets/gadget-compact.png" alt="">スモーク ×' + (G.smokes ?? 2) + "<small>SMOKE</small>";
+  const gb = document.getElementById("gBug");
+  gb.disabled = CURID !== "m02";
+  gb.innerHTML = '<img src="assets/gadget-bug.png" alt="">盗聴器' + (CURID === "m02" ? "<small>BUG " + (G.bugs ?? 0) + "/2</small>" : "<small>MISSION 02</small>");
 }
 document.getElementById("gCoin").addEventListener("click", ()=>{ const a = G.face || 0; throwCoin(G.px + Math.cos(a)*120, G.py + Math.sin(a)*120); });
 document.getElementById("gSmoke").addEventListener("click", useSmoke);
-document.getElementById("gCam").addEventListener("click", ()=>{ if (nearGoal() && !G.photo) openFrame(); });
+document.getElementById("gCam").addEventListener("click", cameraAction);
+document.getElementById("gBug").addEventListener("click", placeBug);
+document.getElementById("gAct").addEventListener("click", interact);
 document.getElementById("btnMusic").addEventListener("click", function(){
   ensureAudio(); musicOn = !musicOn; this.textContent = musicOn ? "♪" : "—";
   this.style.opacity = musicOn ? 1 : .5;
