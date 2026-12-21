@@ -71,7 +71,7 @@
 
   <div id="title">
     <img class="logo" src="icon-512.png" alt="VELVET AGENT: 00-MODE">
-    <div class="ver">ALL MISSIONS — v0.3.0</div>
+    <div class="ver">ALL MISSIONS — v0.3.1</div>
     <div id="clearedBadge"></div>
     <div id="menu">
       <button class="mbtn primary" id="btnNew">はじめから</button>
@@ -800,7 +800,7 @@ document.getElementById("btnVaultCancel").addEventListener("click", ()=>{ vaultP
 document.getElementById("btnVaultCancel2").addEventListener("click", ()=>{ vaultPanel.classList.add("hidden"); mode = "play"; });
 
 const IMG = {};
-["velvet","velvet-crouch","guard","diplomat","camera","briefcase","prop-sofa","prop-table","prop-armchair","prop-partition","prop-bar-counter","prop-plant","prop-lamp","gadget-coin","console","monorail-cart","double-spy","vault-door","drone","master-tape","roster","laser-emitter"].forEach(n => { const i = new Image(); i.src = "assets/" + n + ".png"; IMG[n] = i; });
+["velvet","velvet-crouch","guard","diplomat","camera","briefcase","prop-sofa","prop-table","prop-armchair","prop-partition","prop-bar-counter","prop-plant","prop-lamp","gadget-coin","console","monorail-cart","double-spy","vault-door","drone","master-tape","roster","laser-emitter","prop-vent","alarm-terminal","gadget-key","window-panel"].forEach(n => { const i = new Image(); i.src = "assets/" + n + (n === "window-panel" ? ".jpg" : ".png"); IMG[n] = i; });
 function spr(name, x, y, h, flip, bob){
   const im = IMG[name];
   if (!im || !im.complete || !im.naturalWidth) return false;
@@ -813,7 +813,7 @@ function spr(name, x, y, h, flip, bob){
 const DECOR_BY = {
   m02: [ { n:"console", x:340, y:170, h:118 } ],
   m03: [ { n:"monorail-cart", x:338, y:312, h:92 }, { n:"double-spy", x:615, y:170, h:98 } ],
-  m04: []
+  m04: [ { n:"alarm-terminal", x:640, y:298, h:58 } ]
 };
 const DECOR = [
   { n:"prop-sofa", x:150, y:88, h:86 }, { n:"prop-table", x:352, y:204, h:64 },
@@ -824,6 +824,15 @@ const DECOR = [
 function draw(){
   ctx.fillStyle = "#232220"; ctx.fillRect(0, 0, W, H);
   if (mode === "title"){ return; }
+  if (CURID === "m01" || CURID === "m03"){
+    const wi = IMG["window-panel"];
+    if (wi && wi.complete && wi.naturalWidth){
+      ctx.save(); ctx.globalAlpha = 0.85;
+      ctx.drawImage(wi, 70, 2, 980, 176);
+      ctx.restore();
+      ctx.strokeStyle = "rgba(242,235,224,.25)"; ctx.lineWidth = 2; ctx.strokeRect(70, 2, 980, 176);
+    }
+  }
   drawFloor(); drawEntities(); drawHUD();
 }
 function isoPoly(pts, fill, stroke){
@@ -868,6 +877,12 @@ function drawFloor(){
         ctx.fillStyle = "#E0A526"; ctx.beginPath(); ctx.arc(gs[0], gs[1] + 22, 10, 0, Math.PI * 2); ctx.fill();
       }
       ctx.fillStyle = "#F2EBE0"; ctx.font = "700 10px sans-serif"; ctx.fillText("MASTER TAPE", gs[0] - 30, gs[1] + 48);
+    }
+    if (!spr("prop-vent", 605, 60, 56, false)){
+      const vs = w2s(605, 60);
+      ctx.fillStyle = "#33565c"; ctx.fillRect(vs[0] - 20, vs[1] - 34, 40, 26);
+      ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2; ctx.strokeRect(vs[0] - 20, vs[1] - 34, 40, 26);
+      ctx.fillStyle = "#F2EBE0"; ctx.font = "700 9px sans-serif"; ctx.fillText("DUCT", vs[0] - 12, vs[1] - 40);
     }
   }
   if (CURID === "m03" && save && save.missions && save.missions.m02 && save.missions.m02.framed){
@@ -984,6 +999,9 @@ function drawEntities(){
         if (G.placing > 0 && G.placeIdx === j){ ctx.fillStyle = "#F2EBE0"; ctx.fillRect(bp[0] - 14, bp[1] - 34, 28 * (1 - G.placing), 4); }
       }
     });
+  }
+  if (CURID === "m03" && !G.swapped){
+    spr("gadget-key", CUR.goal[0], CUR.goal[1] - 46 + Math.sin(G.time * 3) * 3, 26, false);
   }
   if (CUR.drone){
     const dFace = Math.atan2(Math.cos(G.droneA) * CUR.drone.ry, -Math.sin(G.droneA) * CUR.drone.rx);
