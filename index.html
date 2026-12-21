@@ -55,6 +55,8 @@
   .gbtn{ width:104px; height:40px; border-radius:9px; border:2px solid rgba(242,235,224,.55); background:rgba(27,26,25,.78); color:var(--ivory); font-size:12px; font-weight:700; letter-spacing:.05em; }
   .gbtn small{ display:block; font-size:9px; opacity:.7; letter-spacing:.1em; }
   .gbtn:disabled{ opacity:.35; }
+  .gbtn img{ width:20px; height:20px; object-fit:contain; vertical-align:-5px; margin-right:3px; }
+  #briefing .card{ background:linear-gradient(rgba(43,42,41,.90), rgba(43,42,41,.96)), url("assets/chief-briefing.jpg") center/cover; }
   #btnMusic{ position:absolute; top:calc(env(safe-area-inset-top, 0px) + 10px); right:12px; z-index:50; width:44px; height:36px; border-radius:8px; border:2px solid rgba(242,235,224,.5); background:rgba(27,26,25,.7); color:var(--ivory); font-size:15px; }
   @media (pointer:coarse){ #stick{ display:block; } #gadgets{ display:flex; } }
 </style>
@@ -65,7 +67,7 @@
 
   <div id="title">
     <img class="logo" src="icon-512.png" alt="VELVET AGENT: 00-MODE">
-    <div class="ver">MISSION 01 — VERTICAL SLICE v0.1.0</div>
+    <div class="ver">MISSION 01 — v0.2.0</div>
     <div id="clearedBadge"></div>
     <div id="menu">
       <button class="mbtn primary" id="btnNew">はじめから</button>
@@ -110,10 +112,10 @@
 
   <div id="stick"><div id="stickKnob"></div></div>
   <div id="gadgets">
-    <button class="gbtn" id="gCam">カメラ<small>CAMERA</small></button>
-    <button class="gbtn" id="gCoin">コイン ×3<small>DECOY COIN</small></button>
-    <button class="gbtn" id="gSmoke">スモーク ×2<small>SMOKE</small></button>
-    <button class="gbtn" id="gBug" disabled>盗聴器<small>MISSION 02</small></button>
+    <button class="gbtn" id="gCam"><img src="assets/gadget-lighter.png" alt="">カメラ<small>CAMERA</small></button>
+    <button class="gbtn" id="gCoin"><img src="assets/gadget-coin.png" alt="">コイン ×3<small>DECOY COIN</small></button>
+    <button class="gbtn" id="gSmoke"><img src="assets/gadget-compact.png" alt="">スモーク ×2<small>SMOKE</small></button>
+    <button class="gbtn" id="gBug" disabled><img src="assets/gadget-bug.png" alt="">盗聴器<small>MISSION 02</small></button>
   </div>
   <button id="btnMusic">♪</button>
 </div></div>
@@ -501,6 +503,23 @@ document.getElementById("btnShutter").addEventListener("click", ()=>{
   setTimeout(()=>{ if (mode === "play") say("チーフ", "バルコニーの柵を越えろ。迎えのボートがエンジンを切って待っている", 5); }, G.framed ? 11500 : 5500);
 });
 
+const IMG = {};
+["velvet","velvet-crouch","guard","diplomat","camera","briefcase","prop-sofa","prop-table","prop-armchair","prop-partition","prop-bar-counter","prop-plant","prop-lamp","gadget-coin"].forEach(n => { const i = new Image(); i.src = "assets/" + n + ".png"; IMG[n] = i; });
+function spr(name, x, y, h, flip, bob){
+  const im = IMG[name];
+  if (!im || !im.complete || !im.naturalWidth) return false;
+  const s = w2s(x, y), w = h * im.naturalWidth / im.naturalHeight;
+  ctx.save(); ctx.translate(s[0], s[1] + 3 - (bob || 0)); if (flip) ctx.scale(-1, 1);
+  ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(0, 0, w * 0.30, 5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.drawImage(im, -w / 2, -h, w, h); ctx.restore();
+  return true;
+}
+const DECOR = [
+  { n:"prop-sofa", x:150, y:88, h:86 }, { n:"prop-table", x:352, y:204, h:64 },
+  { n:"prop-armchair", x:382, y:88, h:74 }, { n:"prop-partition", x:478, y:206, h:96 },
+  { n:"prop-bar-counter", x:600, y:238, h:92 }, { n:"prop-plant", x:36, y:292, h:64 },
+  { n:"prop-plant", x:640, y:36, h:58 }, { n:"diplomat", x:585, y:256, h:96 }
+];
 function draw(){
   ctx.fillStyle = "#232220"; ctx.fillRect(0, 0, W, H);
   if (mode === "title"){ return; }
@@ -523,12 +542,19 @@ function drawFloor(){
   ctx.fillStyle = "#2B2A29"; ctx.font = "900 9px sans-serif"; ctx.textAlign = "center"; ctx.fillText("EXIT", es[0], es[1] - 3); ctx.textAlign = "left";
   const gs = w2s(M1.goal[0], M1.goal[1]);
   ctx.fillStyle = "rgba(0,0,0,.35)"; ctx.beginPath(); ctx.ellipse(gs[0], gs[1] + 4, 20, 8, 0, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = G.photo ? "#6b6156" : "#8a6d3b"; ctx.fillRect(gs[0] - 17, gs[1] - 16, 34, 20);
-  ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2; ctx.strokeRect(gs[0] - 17, gs[1] - 16, 34, 20);
-  ctx.fillStyle = "#E0A526"; ctx.fillRect(gs[0] - 3, gs[1] - 17, 6, 6);
+  if (!spr("briefcase", M1.goal[0], M1.goal[1], 46, false)){
+    ctx.fillStyle = G.photo ? "#6b6156" : "#8a6d3b"; ctx.fillRect(gs[0] - 17, gs[1] - 16, 34, 20);
+    ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2; ctx.strokeRect(gs[0] - 17, gs[1] - 16, 34, 20);
+    ctx.fillStyle = "#E0A526"; ctx.fillRect(gs[0] - 3, gs[1] - 17, 6, 6);
+  }
   if (!G.photo){ ctx.fillStyle = "#F2EBE0"; ctx.font = "700 10px sans-serif"; ctx.fillText("BRIEFCASE", gs[0] - 26, gs[1] - 24); }
   const walls = [...M1.walls].sort((a,b)=> (a.x+a.y) - (b.x+b.y));
   for (const w of walls) drawWall(w);
+  const lim = IMG["prop-lamp"];
+  if (lim && lim.complete && lim.naturalWidth){
+    const ls = w2s(250, 18), lw = 26, lh = lw * lim.naturalHeight / lim.naturalWidth;
+    ctx.drawImage(lim, ls[0] - lw / 2, ls[1] - 58, lw, lh);
+  }
 }
 function drawWall(w){
   const hgt = 52;
@@ -565,15 +591,18 @@ function drawPerson(x, y, opts){
 function drawEntities(){
   const items = [];
   for (const g of G.guards) items.push({ k:"g", o:g, s:g.x + g.y });
+  for (const d of DECOR) items.push({ k:"img", o:d, s:d.x + d.y });
   items.push({ k:"p", o:null, s:G.px + G.py });
   items.push({ k:"cam", o:null, s:M1.camera.x + M1.camera.y - 40 });
   items.sort((a,b)=> a.s - b.s);
   for (const g of G.guards) cone(g.x, g.y, g.face, 128, 0.62, g.state === "alert" ? "rgba(217,91,48,.30)" : "rgba(224,165,38,.20)");
   cone(M1.camera.x, M1.camera.y, G.camAngle * Math.PI/180, 150, 0.5, "rgba(217,91,48,.28)");
   for (const it of items){
-    if (it.k === "g"){
+    if (it.k === "img"){ spr(it.o.n, it.o.x, it.o.y, it.o.h, false); }
+    else if (it.k === "g"){
       const g = it.o;
-      const pos = drawPerson(g.x, g.y, { body:"#31435c", skin:"#d9b48f", cap:"#22344a" });
+      const flipG = Math.cos(g.face) - Math.sin(g.face) < 0;
+      const pos = spr("guard", g.x, g.y, 100, flipG) ? w2s(g.x, g.y) : drawPerson(g.x, g.y, { body:"#31435c", skin:"#d9b48f", cap:"#22344a" });
       const sx = pos[0], sy = pos[1];
       const f = w2s(g.x + Math.cos(g.face) * 30, g.y + Math.sin(g.face) * 30);
       ctx.fillStyle = "rgba(242,235,224,.25)"; ctx.beginPath(); ctx.arc(f[0], f[1] - 12, 7, 0, Math.PI*2); ctx.fill();
@@ -585,13 +614,19 @@ function drawEntities(){
       }
     } else if (it.k === "cam"){
       const s = w2s(M1.camera.x, M1.camera.y), sx = s[0], sy = s[1];
-      ctx.fillStyle = "#B8B8B2"; ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2;
-      ctx.fillRect(sx - 10, sy - 66, 20, 12); ctx.strokeRect(sx - 10, sy - 66, 20, 12);
-      ctx.fillStyle = G.camDet > 0.5 ? "#D95B30" : "#1F6E78"; ctx.beginPath(); ctx.arc(sx + 6, sy - 60, 3.5, 0, Math.PI*2); ctx.fill();
+      const okc = spr("camera", M1.camera.x, M1.camera.y + 6, 64, Math.cos(G.camAngle * Math.PI / 180) < 0);
+      if (!okc){
+        ctx.fillStyle = "#B8B8B2"; ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 2;
+        ctx.fillRect(sx - 10, sy - 66, 20, 12); ctx.strokeRect(sx - 10, sy - 66, 20, 12);
+        ctx.fillStyle = G.camDet > 0.5 ? "#D95B30" : "#1F6E78"; ctx.beginPath(); ctx.arc(sx + 6, sy - 60, 3.5, 0, Math.PI*2); ctx.fill();
+      }
       if (G.camDet > 0.04){ ctx.fillStyle = "rgba(20,19,18,.7)"; ctx.fillRect(sx - 16, sy - 84, 32, 6);
         ctx.fillStyle = "#D95B30"; ctx.fillRect(sx - 15, sy - 83, 30 * G.camDet, 4); }
     } else {
-      drawPerson(G.px, G.py, { body:"#1d1c1b", skin:"#d9b48f", glasses:true });
+      const flipP = Math.cos(G.face) - Math.sin(G.face) < 0;
+      const bob = G.moving ? Math.abs(Math.sin(G.time * 9)) * 3 : 0;
+      const okp = G.moving ? spr("velvet", G.px, G.py, 100, flipP, bob) : spr("velvet-crouch", G.px, G.py, 88, flipP, 0);
+      if (!okp) drawPerson(G.px, G.py, { body:"#1d1c1b", skin:"#d9b48f", glasses:true });
     }
   }
   for (const s of G.smokeFx){
@@ -603,8 +638,10 @@ function drawEntities(){
     const c = G.coinFx, k = c.t / c.dur;
     const x = c.x0 + (c.x - c.x0) * k, y = c.y0 + (c.y - c.y0) * k;
     const p = w2s(x, y);
-    ctx.fillStyle = "#E0A526"; ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(p[0], p[1] - 14 - Math.sin(k * Math.PI) * 26, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+    const cim = IMG["gadget-coin"];
+    if (cim && cim.complete && cim.naturalWidth){ ctx.drawImage(cim, p[0] - 9, p[1] - 23 - Math.sin(k * Math.PI) * 26, 18, 18); }
+    else { ctx.fillStyle = "#E0A526"; ctx.strokeStyle = "#2B2A29"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(p[0], p[1] - 14 - Math.sin(k * Math.PI) * 26, 5, 0, Math.PI*2); ctx.fill(); ctx.stroke(); }
   }
   if (!G.photo && nearGoal()){
     const g2 = w2s(M1.goal[0], M1.goal[1]);
